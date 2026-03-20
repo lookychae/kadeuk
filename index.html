@@ -1431,7 +1431,7 @@ async function doSheetScan() {
 혜택을 찾을 수 없으면 benefits를 빈 배열로 반환하세요.`;
 
   try {
-    const resp = await fetch('https://api.anthropic.com/v1/messages', {
+    const resp = await fetch('https://kadeuk-api.jugusu0803.workers.dev', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -1849,7 +1849,7 @@ ${cardNames}
 금액을 찾을 수 없으면 results를 빈 배열로 반환하세요.`;
 
   try {
-    const resp = await fetch('https://api.anthropic.com/v1/messages', {
+    const resp = await fetch('https://kadeuk-api.jugusu0803.workers.dev', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -2021,7 +2021,7 @@ async function doScanBenefit() {
 혜택을 찾을 수 없으면 benefits를 빈 배열로 반환하세요.`;
 
   try {
-    const resp = await fetch('https://api.anthropic.com/v1/messages', {
+    const resp = await fetch('https://kadeuk-api.jugusu0803.workers.dev', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -2348,7 +2348,7 @@ async function sendChat() {
   addTyping();
 
   try {
-    const resp = await fetch('https://api.anthropic.com/v1/messages', {
+    const resp = await fetch('https://kadeuk-api.jugusu0803.workers.dev', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
