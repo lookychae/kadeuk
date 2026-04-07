@@ -1,0 +1,2442 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>카득카득</title>
+<!-- Noto Sans KR — Google Fonts 무료 오픈폰트 (OFL 라이선스) -->
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+
+/* ══════════════════════════════════════════════════
+   § 1. DESIGN TOKENS
+   모든 색상·수치 값의 단일 출처.
+   컴포넌트는 반드시 여기서 정의된 변수만 사용.
+══════════════════════════════════════════════════ */
+:root {
+  /* ── 배경 레이어 (어두울수록 낮은 번호) */
+  --c-bg:       #0e0f14;   /* 최하단 앱 배경 */
+  --c-surf:     #16181f;   /* 카드·패널 */
+  --c-surf2:    #1e2028;   /* 입력 필드·인라인 블록 */
+  --c-surf3:    #262830;   /* 진행 바 트랙·구분선 */
+  --c-border:   #2a2c38;   /* 모든 테두리 */
+
+  /* ── 텍스트 계층 */
+  --c-text:     #ffffff;   /* 주요 텍스트 */
+  --c-text2:    #b0b4cc;   /* 보조 텍스트 */
+  --c-text3:    #72778f;   /* 설명·레이블·비활성 */
+
+  /* ── 브랜드 */
+  --c-accent:   #7c6ef5;
+  --c-accent-a: rgba(124,110,245,0.16);  /* 연한 accent 배경 */
+  --c-accent-b: rgba(124,110,245,0.35);  /* accent 그림자 */
+  --c-accent-c: rgba(124,110,245,0.45);  /* accent 강조 그림자 */
+
+  /* ── 상태 */
+  --c-green:    #3ddb8a;   /* 실적 달성·절약 등 긍정 상태 전용 */
+  --c-green-a:  rgba(61,219,138,0.16);
+  --c-orange:   #f5a623;
+  --c-red:      #f54e4e;
+
+  /* ── 체크카드 전용 (신용 보라·실적 그린과 구분되는 청록) */
+  --c-teal:     #2ec4c4;
+  --c-teal-a:   rgba(46,196,196,0.16);
+
+  /* ── 그라디언트 프리셋 */
+  --g-accent:  linear-gradient(135deg, #7c6ef5, #5b8dee);
+  --g-green:   linear-gradient(135deg, #3ddb8a, #1aad6e);
+  --g-teal:    linear-gradient(135deg, #2ec4c4, #1a8fa0);  /* 체크카드 칩 */
+
+  /* ── 스페이싱 */
+  --sp-xs:  4px;
+  --sp-s:   8px;
+  --sp-m:  14px;
+  --sp-l:  18px;
+
+  /* ── 반경 */
+  --r-s:    7px;
+  --r-m:   12px;
+  --r-l:   14px;
+  --r-xl:  16px;
+  --r-2xl: 18px;
+
+  /* ── 트랜지션 */
+  --t-fast:   0.1s ease;
+  --t-normal: 0.15s ease;
+  --t-slide:  0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+
+/* ══════════════════════════════════════════════════
+   § 2. RESET
+══════════════════════════════════════════════════ */
+*, *::before, *::after {
+  margin: 0; padding: 0;
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+html, body {
+  width: 100%; height: 100%;
+  background: #07080d;
+  display: flex; align-items: center; justify-content: center;
+  font-family: 'Noto Sans KR', sans-serif;
+}
+
+
+/* ══════════════════════════════════════════════════
+   § 3. 폰 프레임
+══════════════════════════════════════════════════ */
+#phone {
+  width: 390px; height: 844px;
+  background: var(--c-bg);
+  border-radius: 48px; overflow: hidden;
+  position: relative; flex-shrink: 0;
+  box-shadow:
+    0 0 0 1px #2a2c38,
+    0 0 0 10px #111216,
+    0 0 0 12px #2a2c38,
+    0 30px 80px rgba(0,0,0,0.85);
+}
+#phone::before { /* 노치 — PC 프리뷰용 */
+  content: '';
+  position: absolute; top: 0; left: 50%; transform: translateX(-50%);
+  width: 120px; height: 34px;
+  background: #111216; border-radius: 0 0 22px 22px; z-index: 999;
+}
+#app { width: 100%; height: 100%; overflow: hidden; position: relative; }
+
+/* ── 실제 모바일: 프레임 제거, 전체화면 */
+@media (max-width: 480px), (pointer: coarse) and (max-width: 768px) {
+  html {
+    font-size: 118%; /* 전체 텍스트 약 18% 확대 */
+  }
+  html, body { background: var(--c-bg); align-items: stretch; justify-content: stretch; }
+  #phone {
+    width: 100%; height: 100%;
+    border-radius: 0; box-shadow: none;
+    padding-top: env(safe-area-inset-top);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  #phone::before { display: none; }
+  .status-bar { display: none !important; }
+  .bottom-nav {
+    height: auto;
+    padding-top: 10px;
+    padding-bottom: calc(10px + env(safe-area-inset-bottom));
+  }
+  .bn-tab  { gap: 5px; }
+  .bn-icon { font-size: 1.6rem; }
+  .bn-label { font-size: 0.75rem; }
+
+  /* 요약 칩 */
+  .sum-chip     { padding: 14px 12px; }
+  .sum-chip-lbl { font-size: 1.07rem; }
+  .sum-chip-val { font-size: 1.57rem; }
+
+  /* 카드 목록 행 */
+  .card-row     { border-radius: 18px; margin: 0 14px 13px; }
+  .card-row:first-child { margin-top: 4px; }
+  .cr-main      { padding: 15px 16px 11px; gap: 13px; }
+  .cr-chip      { width: 56px; height: 34px; }
+  .cr-name      { font-size: 1.37rem; }
+  .cr-sub       { font-size: 1.13rem; }
+  .cr-arrow     { font-size: 1.3rem; }
+  .cr-perf      { padding: 0 16px 12px; }
+  .cr-perf-lbl  { font-size: 1.13rem; }
+  .cr-perf-cur  { font-size: 1.13rem; }
+  .cr-perf-tot  { font-size: 1.13rem; }
+  .bar          { height: 4px; }
+  .ctag         { font-size: 1.07rem; padding: 5px 11px; }
+  .cr-tags      { padding: 0 16px 13px; gap: 6px; }
+
+  /* AI 배너 */
+  .ai-banner        { padding: 18px 16px; gap: 14px; }
+  .ai-banner-icon   { width: 46px; height: 46px; font-size: 1.4rem; }
+  .ai-banner-ttl    { font-size: 1.0rem; white-space: nowrap; }
+  .ai-banner-sub    { font-size: 0.8rem; }
+  .ai-banner-cta    { font-size: 0.9rem; padding: 12px 14px; }
+
+  /* CREDIT/CHECK 칩 */
+  .type-chip        { font-size: 0.6rem; letter-spacing: 0.3px; }
+  .cr-chip          { width: 58px; height: 36px; border-radius: 7px; }
+  .dh-chip          { width: 58px; height: 38px; border-radius: 8px; }
+
+  /* 카드 서브 뱃지 */
+  .tbadge           { font-size: 0.7rem; padding: 3px 6px; }
+
+  /* 섹션 박스 내 정렬 */
+  .sec-box          { padding: 15px; }
+  .sec-box-title    { font-size: 0.78rem; }
+
+  /* 뒤로가기 */
+  .back-btn         { font-size: 1.0rem; margin-bottom: 12px; }
+
+  /* 섹션 레이블 */
+  .sec-lbl { font-size: 1.1rem; font-weight: 800; color: var(--c-text); padding: 22px 20px 12px; letter-spacing: 0.5px; }
+
+  /* 챗봇 */
+  .chat-hdr-ttl   { font-size: 1.2rem; }
+  .chat-hdr-sub   { font-size: 0.88rem; }
+  .chat-qbtn      { font-size: 0.88rem; padding: 9px 16px; }
+  .chat-welcome-ico { font-size: 3rem; }
+  .chat-welcome-ttl { font-size: 1.25rem; }
+  .chat-welcome-txt { font-size: 1.0rem; }
+  .chat-msg       { padding: 5px var(--sp-l); gap: 10px; margin-bottom: 6px; }
+  .chat-avatar    { width: 36px; height: 36px; font-size: 1.0rem; }
+  .chat-bubble    { font-size: 1.0rem; padding: 12px 16px; border-radius: 20px; max-width: 80%; }
+  .chat-input     { font-size: 1.0rem; padding: 12px 16px; }
+  .chat-send-btn  { width: 44px; height: 44px; font-size: 1.2rem; flex-shrink: 0; }
+  .chat-input-wrap { padding: 10px 14px; gap: 8px; }
+}
+
+
+/* ══════════════════════════════════════════════════
+   § 4. 뷰 시스템
+══════════════════════════════════════════════════ */
+.view {
+  position: absolute; inset: 0;
+  background: var(--c-bg);
+  display: flex; flex-direction: column;
+  transition: transform var(--t-slide);
+}
+.view.slide-out    { transform: translateX(-28%); pointer-events: none; }
+.view.slide-hidden { transform: translateX(100%); }
+
+.scroll-area {
+  flex: 1; overflow-y: auto; overflow-x: hidden;
+  -webkit-overflow-scrolling: touch; scrollbar-width: none;
+}
+.scroll-area::-webkit-scrollbar { display: none; }
+
+
+/* ══════════════════════════════════════════════════
+   § 5. 공통 컴포넌트
+   페이지 경계를 넘어 2곳 이상 재사용되는 단위만.
+══════════════════════════════════════════════════ */
+
+/* 상태바 */
+.status-bar {
+  height: 44px; flex-shrink: 0;
+  display: flex; align-items: flex-end; justify-content: space-between;
+  padding: 0 28px 6px;
+}
+.sb-time  { font-size: 0.9375rem; font-weight: 800; color: var(--c-text); }
+.sb-icons { font-size: 0.8125rem; color: var(--c-text); }
+
+/* 하단 탭바 */
+.bottom-nav {
+  height: 60px; flex-shrink: 0;
+  display: flex; align-items: stretch;
+  background: var(--c-surf); border-top: 1px solid var(--c-border);
+}
+.bn-tab {
+  flex: 1; display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  gap: 4px; background: none; border: none; cursor: pointer;
+  font-family: inherit; padding: 0;
+}
+.bn-icon  { font-size: 1.25rem; line-height: 1; }
+.bn-label { font-size: 0.625rem; font-weight: 600; color: var(--c-text3); line-height: 1; }
+.bn-tab.active .bn-label { color: var(--c-accent); }
+.bn-tab.active .bn-icon  { filter: drop-shadow(0 0 4px var(--c-accent-c)); }
+
+/* 뒤로가기 버튼 */
+.back-btn {
+  display: inline-flex; align-items: center; gap: var(--sp-xs);
+  background: none; border: none; cursor: pointer;
+  color: var(--c-text2); font-size: 0.875rem; font-family: inherit;
+  padding: 4px 0; margin-bottom: 10px;
+}
+
+/* 섹션 상단 레이블 */
+.sec-lbl {
+  font-size: 0.75rem; font-weight: 800; color: var(--c-text2);
+  letter-spacing: 0.8px; text-transform: uppercase;
+  padding: 18px 20px 10px;
+}
+
+/* 카드 리스트 상단 페이드 */
+.scroll-fade-wrap {
+  flex: 1; position: relative; overflow: hidden;
+  display: flex; flex-direction: column;
+}
+.scroll-fade-wrap .scroll-area { flex: 1; }
+.scroll-fade-top {
+  position: absolute; top: 0; left: 0; right: 0;
+  height: 22px; pointer-events: none;
+  background: linear-gradient(to bottom, var(--c-bg) 0%, transparent 100%);
+}
+
+
+.bar {
+  background: var(--c-surf3); border-radius: 2px;
+  overflow: hidden; height: 3px;
+}
+.bar-f { height: 100%; border-radius: 2px; }
+.bar-f.done { background: var(--c-accent); }
+.bar-f.good { background: var(--c-green); }
+.bar-f.warn { background: var(--c-orange); }
+
+/* 카드 타입 뱃지 */
+.tbadge        { font-size: 0.5625rem; font-weight: 700; padding: 2px 5px; border-radius: var(--sp-xs); }
+.tbadge.credit { background: var(--c-accent-a); color: var(--c-accent); }
+.tbadge.check  { background: var(--c-teal-a);   color: var(--c-teal); }
+
+/* 카드형 칩 (신용/체크 구분 색) */
+.type-chip {
+  display: flex; align-items: center; justify-content: center;
+  font-size: 0.4375rem; font-weight: 900; color: #fff; letter-spacing: 0.4px;
+  border-radius: 6px; flex-shrink: 0;
+}
+.type-chip.credit { background: var(--g-accent); }
+.type-chip.check  { background: var(--g-teal); }
+
+/* 섹션 박스 */
+.sec-box {
+  margin: 0 var(--sp-m) 9px;
+  background: var(--c-surf); border: 1px solid var(--c-border);
+  border-radius: var(--r-l); padding: 13px;
+}
+.sec-box-title { font-size: 0.625rem; font-weight: 700; color: var(--c-text2); letter-spacing: 0.8px; text-transform: uppercase; margin-bottom: 10px; }
+.sec-box-hdr   { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+
+/* 점선 대시 버튼 */
+.btn-dash {
+  display: flex; align-items: center; justify-content: flex-end; gap: 6px;
+  width: calc(100% - 28px); margin: 0 var(--sp-m) var(--sp-s);
+  background: none; border: 1px dashed var(--c-border); color: var(--c-text3);
+  padding: 11px; border-radius: 13px;
+  font-size: 0.75rem; cursor: pointer; font-family: inherit;
+  transition: border-color var(--t-fast), color var(--t-fast);
+}
+.btn-dash:active { border-color: var(--c-accent); color: var(--c-accent); }
+
+/* 시트 내 업로드 영역 */
+.sheet-upload-area {
+  border: 2px dashed var(--c-border); border-radius: var(--r-l);
+  padding: 22px 16px; display: flex; flex-direction: column; align-items: center; gap: 8px;
+  cursor: pointer; transition: border-color var(--t-normal); margin-bottom: 0;
+}
+.sheet-upload-area:hover { border-color: var(--c-accent); }
+.sheet-upload-ico  { font-size: 1.75rem; }
+.sheet-upload-ttl  { font-size: 0.8125rem; font-weight: 700; color: var(--c-text); }
+.sheet-upload-sub  { font-size: 0.6875rem; color: var(--c-text2); text-align: center; line-height: 1.5; }
+
+/* 시트 내 프리뷰 */
+#sheet-preview-wrap .ai-preview { margin: 10px 0 0; }
+
+
+.btn-perf-setup {
+  display: flex; align-items: center; justify-content: space-between;
+  width: calc(100% - 28px); margin: 0 var(--sp-m) var(--sp-s);
+  background: var(--c-surf); border: 1px solid var(--c-accent);
+  padding: 13px 16px; border-radius: 13px;
+  cursor: pointer; font-family: inherit;
+  transition: background var(--t-fast), box-shadow var(--t-fast);
+}
+.btn-perf-setup:active { background: var(--c-accent-a); box-shadow: 0 0 0 3px var(--c-accent-a); }
+.btn-perf-setup-left  { display: flex; align-items: center; gap: 10px; }
+.btn-perf-setup-icon  { font-size: 1.25rem; }
+.btn-perf-setup-text  { text-align: left; }
+.btn-perf-setup-ttl   { font-size: 0.8125rem; font-weight: 800; color: var(--c-accent); display: block; }
+.btn-perf-setup-sub   { font-size: 0.6875rem; color: var(--c-text3); margin-top: 1px; display: block; }
+.btn-perf-setup-arrow { font-size: 1.125rem; color: var(--c-accent); }
+
+/* 위험 버튼 */
+.btn-danger {
+  width: calc(100% - 28px); margin: 2px var(--sp-m) 28px;
+  background: none; border: 1px solid rgba(245,78,78,0.2);
+  color: rgba(245,78,78,0.55);
+  padding: 11px; border-radius: 13px;
+  font-size: 0.75rem; font-weight: 600; cursor: pointer; font-family: inherit;
+}
+
+/* 주요 액션 버튼 (전폭) */
+.btn-primary {
+  width: 100%; background: var(--c-accent); color: #fff; border: none;
+  border-radius: 13px; padding: 13px;
+  font-size: 0.875rem; font-weight: 700; cursor: pointer; font-family: inherit;
+  box-shadow: 0 4px 18px var(--c-accent-b);
+  transition: opacity var(--t-fast);
+}
+.btn-primary:active   { opacity: 0.85; }
+.btn-primary:disabled { opacity: 0.45; cursor: not-allowed; }
+
+/* 소형 강조 버튼 */
+.btn-sm-accent {
+  background: var(--c-accent); color: #fff; border: none;
+  padding: 4px 11px; border-radius: var(--r-s);
+  font-size: 0.6875rem; font-weight: 700; cursor: pointer; font-family: inherit;
+}
+
+/* 소형 보조 버튼 */
+.btn-sm-sub {
+  background: var(--c-surf2); border: 1px solid var(--c-border); color: var(--c-text2);
+  padding: 9px 20px; border-radius: 9px;
+  font-size: 0.75rem; font-weight: 600; cursor: pointer; font-family: inherit;
+}
+
+/* 비어있을 때 안내 */
+.empty-state       { text-align: center; padding: 50px 24px; color: var(--c-text3); }
+.empty-state-icon  { font-size: 2.375rem; margin-bottom: 9px; }
+.empty-state-text  { font-size: 0.75rem; line-height: 1.7; }
+
+
+/* ══════════════════════════════════════════════════
+   § 6. 홈
+══════════════════════════════════════════════════ */
+
+/* 헤더 */
+.home-hdr  { padding: 4px var(--sp-l) 12px; flex-shrink: 0; }
+.home-top  { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+.logo      { display: flex; align-items: baseline; gap: var(--sp-s); }
+.logo-ttl  { font-size: 1.25rem; font-weight: 900; color: var(--c-text); letter-spacing: -0.5px; }
+.logo-ttl em { color: var(--c-accent); font-style: normal; }
+.logo-sub  { font-size: 0.625rem; font-weight: 500; color: var(--c-text3); white-space: nowrap; }
+/* + 버튼 — 터치/호버 시 pill 로 확장 */
+.add-fab-wrap {
+  position: relative; display: flex; align-items: center; justify-content: flex-end;
+}
+.add-fab {
+  display: flex; align-items: center; justify-content: flex-end;
+  height: 34px; width: 34px; border-radius: 17px;
+  background: var(--c-accent); border: none; color: #fff;
+  cursor: pointer; box-shadow: 0 4px 14px var(--c-accent-c);
+  overflow: hidden; white-space: nowrap;
+  transition:
+    width         0.3s cubic-bezier(0.34, 1.4, 0.64, 1),
+    border-radius 0.3s ease,
+    box-shadow    0.2s ease;
+  will-change: width;
+}
+.add-fab-icon {
+  font-size: 1.375rem; flex-shrink: 0;
+  width: 34px; display: flex; align-items: center; justify-content: center;
+  transition: transform 0.3s cubic-bezier(0.34, 1.4, 0.64, 1);
+}
+.add-fab-label {
+  font-size: 0.8125rem; font-weight: 800; letter-spacing: -0.3px; color: #fff;
+  max-width: 0; opacity: 0; overflow: hidden; padding-right: 0;
+  transition:
+    max-width    0.3s cubic-bezier(0.34, 1.4, 0.64, 1),
+    opacity      0.18s ease,
+    padding-right 0.3s ease;
+}
+/* 확장 상태 */
+.add-fab.expanded,
+.add-fab:hover {
+  width: 104px;
+  box-shadow: 0 6px 22px var(--c-accent-c);
+}
+.add-fab.expanded .add-fab-icon,
+.add-fab:hover .add-fab-icon { transform: rotate(45deg) scale(0.85); }
+.add-fab.expanded .add-fab-label,
+.add-fab:hover .add-fab-label { max-width: 70px; opacity: 1; padding-right: 2px; }
+
+/* 요약 칩 */
+.sum-row      { display: flex; gap: 7px; }
+.sum-chip     { flex: 1; background: var(--c-surf); border: 1px solid var(--c-border); border-radius: var(--r-l); padding: 10px 11px; }
+.sum-chip-lbl { font-size: 0.625rem; color: var(--c-text3); font-weight: 500; margin-bottom: 3px; }
+.sum-chip-val { font-size: 1.0rem; font-weight: 900; color: var(--c-text); }
+.sum-chip-val.g { color: var(--c-green); }
+.sum-chip-val.a { color: var(--c-accent); }
+
+.ai-banner {
+  margin: var(--sp-s) var(--sp-m) 0;
+  background: var(--g-accent);
+  border-radius: var(--r-2xl); padding: var(--sp-l);
+  cursor: pointer; position: relative; overflow: visible;
+  display: flex; align-items: center; gap: var(--sp-m);
+  box-shadow: 0 8px 28px var(--c-accent-c);
+  transition: transform var(--t-normal), box-shadow var(--t-normal);
+}
+.ai-banner:active { transform: scale(0.97); box-shadow: 0 3px 12px rgba(124,110,245,0.3); }
+.ai-banner:active .ai-banner-cta { transform: scale(0.94); background: rgba(255,255,255,0.28); }
+
+.ai-banner-glow {
+  position: absolute; top: -40px; right: -20px;
+  width: 140px; height: 140px; pointer-events: none;
+  background: radial-gradient(circle, rgba(255,255,255,0.15) 0%, transparent 70%);
+}
+.ai-banner-body  { flex: 1; min-width: 0; }
+.ai-banner-ttl   {
+  font-size: 0.95rem; font-weight: 900; color: #fff; letter-spacing: -0.3px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  margin-bottom: 8px;
+}
+.ai-banner-row   { display: flex; align-items: center; gap: 8px; }
+.ai-banner-icon  {
+  width: 32px; height: 32px; border-radius: 10px; flex-shrink: 0;
+  background: rgba(255,255,255,0.2);
+  display: flex; align-items: center; justify-content: center; font-size: 1.1rem;
+}
+.ai-banner-sub   { font-size: 0.6875rem; color: rgba(255,255,255,0.85); line-height: 1.5; }
+.ai-banner-cta-wrap { position: relative; flex-shrink: 0; align-self: center; }
+.ai-banner-cta {
+  background: rgba(255,255,255,0.18); border: 1px solid rgba(255,255,255,0.35);
+  border-radius: var(--r-m); padding: 10px var(--sp-m);
+  font-size: 0.82rem; font-weight: 900; color: #fff;
+  text-align: center; line-height: 1.6;
+  transition: transform var(--t-fast), background var(--t-fast);
+}
+.ai-finger {
+  position: absolute; bottom: -14px; left: 50%; transform: translateX(-50%);
+  font-size: 1.0rem; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.2));
+  animation: fingerRoam 4.5s ease-in-out infinite;
+}
+
+/* 카드 목록 행 */
+.card-row {
+  margin: 0 var(--sp-m) 9px;
+  background: var(--c-surf); border: 1px solid var(--c-border);
+  border-radius: var(--r-xl); overflow: hidden; cursor: pointer;
+  transition: border-color var(--t-fast);
+}
+.card-row:active { border-color: var(--c-accent); }
+
+.cr-main  { display: flex; align-items: center; gap: 11px; padding: 12px 13px 9px; }
+.cr-chip  { width: 52px; height: 30px; } /* type-chip 위에 사이즈만 추가 */
+.cr-info  { flex: 1; min-width: 0; }
+.cr-name  { font-size: 0.875rem; font-weight: 700; color: var(--c-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cr-sub   { font-size: 0.6875rem; color: var(--c-text2); margin-top: 2px; display: flex; align-items: center; gap: 5px; }
+.cr-arrow { color: var(--c-text3); font-size: 1.125rem; }
+
+.cr-perf     { padding: 0 13px 10px; }
+.cr-perf-row { display: flex; justify-content: space-between; margin-bottom: 5px; }
+.cr-perf-lbl { font-size: 0.625rem; color: var(--c-text2); }
+.cr-perf-cur { font-size: 0.625rem; font-weight: 700; color: var(--c-text); }
+.cr-perf-tot { font-size: 0.625rem; color: var(--c-text3); }
+
+.cr-tags { display: flex; gap: 5px; padding: 0 13px 11px; overflow-x: auto; scrollbar-width: none; }
+.cr-tags::-webkit-scrollbar { display: none; }
+.ctag {
+  flex-shrink: 0; font-size: 0.625rem; padding: 3px var(--sp-s);
+  border-radius: 20px; background: var(--c-surf2);
+  color: var(--c-text2); border: 1px solid var(--c-border); white-space: nowrap;
+}
+
+
+/* ══════════════════════════════════════════════════
+   § 7. 추천 탭
+══════════════════════════════════════════════════ */
+.rec-hdr  { padding: 4px var(--sp-l) 12px; flex-shrink: 0; }
+
+.rec-search-wrap { position: relative; }
+.rec-search {
+  width: 100%; background: var(--c-surf); border: 1px solid var(--c-border);
+  color: var(--c-text); border-radius: var(--r-xl); padding: 12px 80px 12px 40px;
+  font-size: 0.875rem; font-family: inherit; outline: none;
+  transition: border-color var(--t-fast);
+}
+.rec-search:focus   { border-color: var(--c-accent); }
+.rec-search-ico     { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); font-size: 1.0rem; }
+.rec-search-btn {
+  position: absolute; right: 10px; top: 50%; transform: translateY(-50%);
+  background: var(--c-accent); border: none; color: #fff;
+  padding: 5px 12px; border-radius: var(--r-s);
+  font-size: 0.75rem; font-weight: 700; cursor: pointer; font-family: inherit;
+}
+.rec-cats { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin-top: 10px; }
+.rec-cats::-webkit-scrollbar { display: none; }
+.rec-cat {
+  flex-shrink: 0; padding: 5px 12px; border-radius: 20px;
+  font-size: 0.6875rem; font-weight: 600; cursor: pointer;
+  border: 1px solid var(--c-border); background: var(--c-surf); color: var(--c-text2);
+  transition: background var(--t-fast), color var(--t-fast), border-color var(--t-fast);
+}
+.rec-cat.active { background: var(--c-accent); border-color: var(--c-accent); color: #fff; }
+
+.rec-result-body  { padding: 0 var(--sp-m) 12px; }
+.rec-result-title { font-size: 0.75rem; font-weight: 700; color: var(--c-text2); margin-bottom: 10px; }
+.rec-card {
+  background: var(--c-surf); border: 1px solid var(--c-border);
+  border-radius: var(--r-l); padding: 13px; margin-bottom: var(--sp-s);
+  display: flex; align-items: center; gap: 11px;
+}
+.rec-card.best { border-color: var(--c-green); background: rgba(61,219,138,0.05); }
+.rec-rank      { font-size: 1.125rem; width: 26px; flex-shrink: 0; text-align: center; color: var(--c-text); }
+.rec-info      { flex: 1; min-width: 0; }
+.rec-card-name { font-size: 0.8125rem; font-weight: 700; color: var(--c-text); }
+.rec-card-sub  { font-size: 0.625rem; color: var(--c-text3); margin-left: 5px; }
+.rec-benefit   { font-size: 0.6875rem; color: var(--c-text2); margin-top: 2px; }
+.rec-cond      { font-size: 0.625rem; color: var(--c-text3); margin-top: 1px; }
+.rec-rate      { font-size: 1.25rem; font-weight: 900; color: var(--c-green); flex-shrink: 0; }
+.rec-rate.none { font-size: 0.75rem; color: var(--c-text3); }
+
+.savings-box {
+  margin: 0 var(--sp-m) 10px;
+  background: linear-gradient(135deg, rgba(61,219,138,0.1), rgba(61,219,138,0.05));
+  border: 1px solid rgba(61,219,138,0.25); border-radius: var(--r-l); padding: var(--sp-m);
+}
+.savings-title { font-size: 0.6875rem; font-weight: 700; color: var(--c-green); letter-spacing: 0.5px; text-transform: uppercase; margin-bottom: 10px; }
+.savings-row   { display: flex; justify-content: space-between; align-items: center; padding: 6px 0; border-bottom: 1px solid rgba(61,219,138,0.1); font-size: 0.75rem; }
+.savings-row:last-child { border-bottom: none; }
+.savings-row.total      { font-size: 0.8125rem; font-weight: 800; margin-top: 4px; }
+.savings-lbl   { color: var(--c-text2); }
+.savings-total-lbl { color: var(--c-text); }
+.savings-amt   { font-weight: 700; color: var(--c-green); }
+
+
+/* ══════════════════════════════════════════════════
+   § 8. AI 스캔 뷰
+══════════════════════════════════════════════════ */
+.ai-scan-hdr { padding: 4px var(--sp-l) 14px; flex-shrink: 0; }
+.ai-scan-ttl { font-size: 1.0625rem; font-weight: 900; color: var(--c-text); margin-bottom: 4px; }
+.ai-scan-sub { font-size: 0.75rem; color: var(--c-text2); }
+
+.ai-upload-area {
+  margin: 0 var(--sp-m);
+  border: 2px dashed var(--c-border); border-radius: var(--r-xl);
+  padding: 28px 20px; display: flex; flex-direction: column; align-items: center; gap: 10px;
+  cursor: pointer; transition: border-color var(--t-normal);
+}
+.ai-upload-area:hover { border-color: var(--c-accent); }
+.ai-upload-ico  { font-size: 2.25rem; }
+.ai-upload-ttl  { font-size: 0.875rem; font-weight: 700; color: var(--c-text); }
+.ai-upload-sub  { font-size: 0.6875rem; color: var(--c-text2); text-align: center; line-height: 1.5; }
+#file-input     { display: none; }
+
+.ai-preview { margin: 10px var(--sp-m) 0; position: relative; }
+.ai-preview img {
+  width: 100%; max-height: 220px; object-fit: cover;
+  border-radius: var(--r-m); border: 1px solid var(--c-border);
+}
+.ai-preview-clear {
+  position: absolute; top: var(--sp-s); right: var(--sp-s);
+  background: rgba(0,0,0,0.6); border: none; color: #fff;
+  width: 26px; height: 26px; border-radius: 50%; font-size: 0.875rem; cursor: pointer;
+}
+.ai-scan-btn {
+  width: calc(100% - 28px); margin: 10px var(--sp-m) 0;
+  background: var(--c-accent); color: #fff; border: none;
+  border-radius: var(--r-xl); padding: 14px;
+  font-size: 0.875rem; font-weight: 700; cursor: pointer; font-family: inherit;
+  box-shadow: 0 4px 18px var(--c-accent-b);
+  display: flex; align-items: center; justify-content: center; gap: var(--sp-s);
+  transition: opacity var(--t-fast);
+}
+/* 비활성(안내 문구) — 버튼 형태 제거 */
+.ai-scan-btn:disabled {
+  background: none; box-shadow: none; cursor: default;
+  color: var(--c-text3); font-size: 0.75rem; font-weight: 500;
+  padding: 10px 14px;
+}
+
+/* AI 결과 영역 */
+.ai-result-inner  { padding: 0 var(--sp-m); }
+
+.ai-result-hdr {
+  background: var(--c-surf); border: 1px solid var(--c-border);
+  border-radius: var(--r-l); padding: var(--sp-m);
+  margin-bottom: 12px; display: flex; align-items: center; gap: 12px;
+}
+.ai-result-thumb { width: 52px; height: 52px; object-fit: cover; border-radius: var(--sp-s); flex-shrink: 0; }
+.ai-result-ok    { font-size: 0.8125rem; font-weight: 700; color: var(--c-green); }
+.ai-result-sub   { font-size: 0.6875rem; color: var(--c-text2); margin-top: 2px; }
+.ai-result-back  { margin-left: auto; background: none; border: none; color: var(--c-text3); font-size: 1.125rem; cursor: pointer; padding: 4px; }
+
+.ai-card-item {
+  background: var(--c-surf); border: 1px solid var(--c-border);
+  border-radius: var(--r-m); padding: 12px 13px; margin-bottom: var(--sp-s);
+}
+.ai-card-row   { display: flex; align-items: center; justify-content: space-between; }
+.ai-card-name  { font-size: 0.8125rem; font-weight: 700; color: var(--c-text); }
+.ai-card-sub   { font-size: 0.625rem; color: var(--c-text3); margin-left: 5px; }
+.ai-card-amt   { font-size: 0.9375rem; font-weight: 900; color: var(--c-accent); }
+.ai-card-pct   { font-size: 0.625rem; color: var(--c-text3); margin-top: 5px; }
+.ai-fail-note  { font-size: 0.6875rem; color: var(--c-text3); padding: 4px 4px 10px; }
+
+.ai-cta-note {
+  font-size: 0.75rem; color: var(--c-text2); line-height: 1.6;
+  margin: 10px 0 12px; padding: 12px;
+  background: var(--c-surf2); border-radius: 10px;
+}
+.ai-apply-btn {
+  width: 100%; background: var(--c-accent); color: #fff; border: none;
+  border-radius: var(--r-xl); padding: 15px;
+  font-size: 0.9375rem; font-weight: 800; letter-spacing: -0.3px;
+  cursor: pointer; font-family: inherit; box-shadow: 0 4px 20px var(--c-accent-c);
+  transition: background var(--t-fast), box-shadow var(--t-fast);
+}
+
+
+/* AI 스캔 모드 탭 */
+.ai-mode-tabs {
+  display: flex; gap: 6px;
+  margin: 10px 0 0;
+}
+.ai-mode-tab {
+  flex: 1; padding: 9px; border-radius: 10px;
+  font-size: 0.75rem; font-weight: 700; cursor: pointer; font-family: inherit;
+  background: var(--c-surf2); border: 1px solid var(--c-border); color: var(--c-text3);
+  transition: background var(--t-fast), color var(--t-fast), border-color var(--t-fast);
+}
+.ai-mode-tab.active { background: var(--c-accent-a); border-color: var(--c-accent); color: var(--c-accent); }
+
+/* 혜택 스캔 결과 — 카드 선택 */
+.bscan-card-sel {
+  margin-bottom: 12px;
+}
+.bscan-card-sel-lbl { font-size: 0.6875rem; font-weight: 700; color: var(--c-text2); margin-bottom: 6px; display: block; }
+.bscan-card-btns    { display: flex; flex-wrap: wrap; gap: 6px; }
+.bscan-card-btn {
+  padding: 5px 12px; border-radius: 20px; font-size: 0.6875rem; font-weight: 700;
+  cursor: pointer; font-family: inherit;
+  background: var(--c-surf2); border: 1px solid var(--c-border); color: var(--c-text2);
+  transition: background var(--t-fast), border-color var(--t-fast), color var(--t-fast);
+}
+.bscan-card-btn.active { background: var(--c-accent-a); border-color: var(--c-accent); color: var(--c-accent); }
+
+/* 혜택 스캔 결과 — 개별 혜택 아이템 */
+.bscan-item {
+  background: var(--c-surf); border: 1px solid var(--c-border);
+  border-radius: var(--r-m); padding: 11px 13px; margin-bottom: var(--sp-s);
+  display: flex; align-items: flex-start; gap: 10px;
+}
+.bscan-item.selected { border-color: var(--c-accent); background: var(--c-accent-a); }
+.bscan-check {
+  width: 20px; height: 20px; border-radius: 6px; flex-shrink: 0; margin-top: 1px;
+  background: var(--c-surf3); border: 1px solid var(--c-border);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 0.75rem; cursor: pointer;
+  transition: background var(--t-fast), border-color var(--t-fast);
+}
+.bscan-item.selected .bscan-check { background: var(--c-accent); border-color: var(--c-accent); color: #fff; }
+.bscan-body   { flex: 1; min-width: 0; }
+.bscan-cat    { font-size: 0.625rem; font-weight: 700; color: var(--c-accent); margin-bottom: 2px; }
+.bscan-desc   { font-size: 0.75rem; font-weight: 700; color: var(--c-text); }
+.bscan-meta   { font-size: 0.625rem; color: var(--c-text3); margin-top: 2px; }
+.bscan-rate   { font-size: 0.9375rem; font-weight: 900; color: var(--c-green); flex-shrink: 0; align-self: center; }
+
+.ai-fail-section { margin: 4px 0 10px; }
+.ai-fail-ttl     { font-size: 0.75rem; color: var(--c-orange); font-weight: 700; margin-bottom: 8px; }
+.ai-fail-item    { background: var(--c-surf2); border: 1px solid var(--c-border); border-radius: var(--r-m); padding: 10px 12px; margin-bottom: 8px; }
+.ai-fail-item-info { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.ai-fail-kw      { font-size: 0.8rem; font-weight: 700; color: var(--c-text); }
+.ai-fail-amt     { font-size: 0.9rem; font-weight: 900; color: var(--c-orange); }
+.ai-fail-sel     { width: 100%; font-size: 0.8rem; padding: 8px 10px; }
+
+
+  background: var(--c-surf); border: 1px solid var(--c-border);
+  border-radius: var(--r-l); padding: 20px; text-align: center; margin: var(--sp-m);
+}
+.ai-empty-ico  { font-size: 2.0rem; margin-bottom: 10px; }
+.ai-empty-ttl  { font-size: 0.8125rem; font-weight: 700; color: var(--c-text); margin-bottom: 6px; }
+.ai-empty-desc { font-size: 0.75rem; color: var(--c-text2); line-height: 1.7; margin-bottom: 14px; }
+
+.ai-error-box {
+  background: var(--c-surf); border: 1px solid rgba(245,78,78,0.3);
+  border-radius: var(--r-l); padding: 16px; text-align: center; margin: var(--sp-m);
+}
+.ai-error-ttl { font-size: 0.8125rem; color: var(--c-red); font-weight: 700; margin-bottom: 6px; }
+.ai-error-msg { font-size: 0.75rem; color: var(--c-text2); margin-bottom: 14px; }
+
+
+/* ══════════════════════════════════════════════════
+   § 9. 카드 상세 뷰
+══════════════════════════════════════════════════ */
+.detail-hdr  { padding: 4px var(--sp-l) 10px; flex-shrink: 0; }
+.detail-hero {
+  background: var(--c-surf); border: 1px solid var(--c-border);
+  border-radius: var(--r-l); padding: var(--sp-m);
+}
+.dh-row  { display: flex; align-items: center; gap: 11px; }
+.dh-chip { width: 50px; height: 33px; } /* type-chip 위에 사이즈만 추가 */
+.dh-name { font-size: 1.125rem; font-weight: 900; color: var(--c-text); }
+.dh-sub  { font-size: 0.6875rem; color: var(--c-text2); margin-top: 2px; }
+.dh-memo { font-size: 0.6875rem; color: var(--c-text3); margin-top: var(--sp-s); padding-top: var(--sp-s); border-top: 1px solid var(--c-border); }
+
+.perf-main   { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: var(--sp-s); }
+.perf-cur    { font-size: 1.375rem; font-weight: 900; color: var(--c-text); }
+.perf-tgt    { font-size: 0.75rem; color: var(--c-text2); padding-bottom: 2px; }
+.perf-status { font-size: 0.6875rem; font-weight: 600; margin-top: 3px; }
+.perf-status.done { color: var(--c-green); }
+.perf-status.warn { color: var(--c-orange); }
+.perf-upd-btn {
+  width: 100%; background: var(--c-surf2); border: 1px solid var(--c-border);
+  color: var(--c-text2); padding: var(--sp-s); border-radius: 9px;
+  font-size: 0.75rem; font-weight: 600; cursor: pointer; margin-top: 9px; font-family: inherit;
+}
+.hist-row { display: flex; justify-content: space-between; padding: 7px 0; border-bottom: 1px solid var(--c-border); font-size: 0.75rem; }
+.hist-row:last-child { border-bottom: none; }
+.hist-mo  { color: var(--c-text2); }
+.hist-amt { font-weight: 600; color: var(--c-text); }
+
+.bitem { display: flex; align-items: flex-start; gap: 9px; padding: 10px 0; border-bottom: 1px solid var(--c-border); }
+.bitem:last-child { border-bottom: none; }
+.bicon { width: 30px; height: 30px; border-radius: 9px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 0.875rem; }
+.bbody { flex: 1; min-width: 0; }
+.bcat  { font-size: 0.75rem; font-weight: 700; color: var(--c-text); }
+.bdesc { font-size: 0.6875rem; color: var(--c-text2); margin-top: 2px; line-height: 1.4; }
+.bmeta { font-size: 0.625rem; color: var(--c-text3); margin-top: 2px; }
+.bexpiry        { font-size: 0.625rem; margin-top: 2px; color: var(--c-text3); }
+.bexpiry.near   { color: var(--c-orange); }
+.bexpiry.expd   { color: var(--c-red); }
+.brate { font-size: 0.9375rem; font-weight: 900; color: var(--c-green); align-self: center; flex-shrink: 0; }
+.bdel  { background: none; border: none; color: var(--c-text3); font-size: 1.125rem; cursor: pointer; align-self: center; padding: 3px; }
+.benefit-empty { padding: 16px 0; text-align: center; color: var(--c-text3); font-size: 0.75rem; }
+
+
+/* ══════════════════════════════════════════════════
+   § 10. 바텀 시트 & 폼
+══════════════════════════════════════════════════ */
+.overlay {
+  display: none; position: absolute; inset: 0; z-index: 200;
+  background: rgba(0,0,0,0.7); backdrop-filter: blur(6px); align-items: flex-end;
+}
+.overlay.open { display: flex; }
+.sheet {
+  width: 100%; background: var(--c-surf);
+  border-radius: 22px 22px 0 0; border-top: 1px solid var(--c-border);
+  padding: var(--sp-s) var(--sp-l) 36px; max-height: 88%;
+  overflow-y: auto; scrollbar-width: none;
+  animation: slideUp 0.26s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.sheet::-webkit-scrollbar { display: none; }
+.s-handle { width: 30px; height: 4px; background: var(--c-surf3); border-radius: 2px; margin: 6px auto 15px; }
+.s-title  { font-size: 1.0rem; font-weight: 900; color: var(--c-text); margin-bottom: var(--sp-m); display: flex; align-items: center; justify-content: space-between; }
+.s-close  { background: none; border: none; color: var(--c-text2); font-size: 1.25rem; cursor: pointer; }
+
+.fg  { margin-bottom: 11px; }
+.fl  { font-size: 0.6875rem; font-weight: 700; color: var(--c-text2); display: block; margin-bottom: 5px; }
+
+/* 실적추적 토글 */
+.toggle-row { display: flex; gap: 6px; }
+.toggle-btn {
+  flex: 1; padding: 9px; border-radius: 9px;
+  font-size: 0.75rem; font-weight: 700; cursor: pointer; font-family: inherit;
+  background: var(--c-surf3); border: 1px solid var(--c-border); color: var(--c-text3);
+  transition: background var(--t-fast), color var(--t-fast), border-color var(--t-fast);
+}
+.toggle-btn.active { background: var(--c-accent-a); border-color: var(--c-accent); color: var(--c-accent); }
+.fi, .fs, .fta {
+  width: 100%; background: var(--c-surf2); border: 1px solid var(--c-border);
+  color: var(--c-text); border-radius: 11px; padding: 10px 12px;
+  font-size: 0.875rem; font-family: inherit; outline: none;
+  transition: border-color var(--t-fast); -webkit-appearance: none;
+}
+.fi:focus, .fs:focus, .fta:focus { border-color: var(--c-accent); }
+.fs option { background: #1e2028; }
+.fta  { resize: none; height: 64px; }
+.frow { display: flex; gap: var(--sp-s); }
+.frow .fg { flex: 1; }
+
+
+/* ══════════════════════════════════════════════════
+   § 챗봇
+══════════════════════════════════════════════════ */
+.chat-hdr       { padding: 4px var(--sp-l) 10px; flex-shrink: 0; }
+.chat-hdr-ttl   { font-size: 1.05rem; font-weight: 900; color: var(--c-text); }
+.chat-hdr-sub   { font-size: 0.75rem; color: var(--c-text3); margin-top: 2px; }
+
+/* 빠른 질문 */
+.chat-quick     { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 0 var(--sp-l) 10px; flex-shrink: 0; }
+.chat-quick::-webkit-scrollbar { display: none; }
+.chat-qbtn {
+  flex-shrink: 0; padding: 7px 13px; border-radius: 20px;
+  font-size: 0.75rem; font-weight: 700; cursor: pointer; font-family: inherit;
+  background: var(--c-accent-a); border: 1px solid var(--c-accent); color: var(--c-accent);
+  white-space: nowrap; transition: background var(--t-fast);
+}
+.chat-qbtn:active { background: var(--c-accent); color: #fff; }
+
+/* 웰컴 */
+.chat-welcome     { text-align: center; padding: 40px 30px 20px; }
+.chat-welcome-ico { font-size: 2.5rem; margin-bottom: 10px; }
+.chat-welcome-ttl { font-size: 1.1rem; font-weight: 900; color: var(--c-text); margin-bottom: 6px; }
+.chat-welcome-txt { font-size: 0.85rem; color: var(--c-text2); line-height: 1.7; }
+
+/* 메시지 버블 */
+.chat-msg         { padding: 4px var(--sp-l); display: flex; gap: 8px; margin-bottom: 4px; }
+.chat-msg.user    { flex-direction: row-reverse; }
+.chat-avatar      { width: 30px; height: 30px; border-radius: 50%; flex-shrink: 0; margin-top: 2px;
+                    background: var(--g-accent); display: flex; align-items: center; justify-content: center; font-size: 0.85rem; }
+.chat-bubble      { max-width: 75%; padding: 10px 13px; border-radius: 16px; font-size: 0.85rem; line-height: 1.6; }
+.chat-msg.ai   .chat-bubble { background: var(--c-surf); border: 1px solid var(--c-border); color: var(--c-text); border-top-left-radius: 4px; }
+.chat-msg.user .chat-bubble { background: var(--c-accent); color: #fff; border-top-right-radius: 4px; }
+
+/* 타이핑 인디케이터 */
+.chat-typing { display: flex; gap: 4px; align-items: center; padding: 10px 13px; }
+.chat-typing span { width: 6px; height: 6px; border-radius: 50%; background: var(--c-text3); animation: typingDot 1.2s ease-in-out infinite; }
+.chat-typing span:nth-child(2) { animation-delay: 0.2s; }
+.chat-typing span:nth-child(3) { animation-delay: 0.4s; }
+@keyframes typingDot { 0%,60%,100% { transform: translateY(0); opacity:0.4; } 30% { transform: translateY(-4px); opacity:1; } }
+
+/* 입력창 */
+.chat-input-wrap {
+  flex-shrink: 0; display: flex; align-items: center; gap: 8px;
+  padding: 10px var(--sp-l); border-top: 1px solid var(--c-border);
+  background: var(--c-surf);
+  box-sizing: border-box; width: 100%;
+}
+.chat-input {
+  flex: 1; min-width: 0;
+  background: var(--c-surf2); border: 1px solid var(--c-border);
+  color: var(--c-text); border-radius: 22px; padding: 10px 16px;
+  font-size: 0.9rem; font-family: inherit; outline: none;
+  transition: border-color var(--t-fast);
+}
+.chat-input:focus { border-color: var(--c-accent); }
+.chat-send-btn {
+  width: 38px; height: 38px; border-radius: 50%; flex-shrink: 0;
+  background: var(--c-accent); border: none; color: #fff;
+  font-size: 1.1rem; font-weight: 900; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 3px 10px var(--c-accent-b);
+  transition: opacity var(--t-fast);
+}
+.chat-send-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+
+══════════════════════════════════════════════════ */
+@keyframes slideUp {
+  from { transform: translateY(100%); }
+  to   { transform: translateY(0); }
+}
+@keyframes fingerRoam {
+  0%   { transform: translateX(-50%) translate(0px,    0px);    }
+  15%  { transform: translateX(-50%) translate(6px,   -5px);    }
+  30%  { transform: translateX(-50%) translate(-4px,  -8px);    }
+  45%  { transform: translateX(-50%) translate(-7px,   3px);    }
+  60%  { transform: translateX(-50%) translate(5px,    7px);    }
+  75%  { transform: translateX(-50%) translate(8px,   -3px);    }
+  90%  { transform: translateX(-50%) translate(-5px,   5px);    }
+  100% { transform: translateX(-50%) translate(0px,    0px);    }
+}
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+
+/* ══════════════════════════════════════════════════
+   § 12. 유틸리티
+══════════════════════════════════════════════════ */
+.spinner {
+  width: 18px; height: 18px; border-radius: 50%;
+  border: 2px solid rgba(255,255,255,0.3); border-top-color: #fff;
+  animation: spin 0.7s linear infinite;
+}
+.toast {
+  position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%);
+  background: #fff; color: #111; padding: 9px var(--sp-l); border-radius: 24px;
+  font-size: 0.75rem; font-weight: 700; z-index: 999;
+  opacity: 0; white-space: nowrap; pointer-events: none;
+  transition: opacity 0.2s; box-shadow: 0 4px 20px rgba(0,0,0,0.35);
+}
+.toast.show { opacity: 1; }
+
+</style>
+<!-- Firebase SDK -->
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+  import { getFirestore, doc, setDoc, getDoc } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyAqfRkgYnlni335SONVW0320AzRx5Rkvso",
+    authDomain: "kadeuk-66ded.firebaseapp.com",
+    projectId: "kadeuk-66ded",
+    storageBucket: "kadeuk-66ded.firebasestorage.app",
+    messagingSenderId: "415431632644",
+    appId: "1:415431632644:web:0908f67ef9022830359251",
+    measurementId: "G-J0HZRESJPV"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const db  = getFirestore(app);
+
+  const USER_ID = 'user_default'; // 혼자 쓰는 버전 — 고정 ID
+
+  // Firestore 저장
+  window.saveToCloud = async function(cards) {
+    try {
+      await setDoc(doc(db, 'users', USER_ID), { cards: JSON.stringify(cards), updatedAt: Date.now() });
+    } catch(e) { console.error('Cloud save error:', e); }
+  };
+
+  // Firestore 불러오기
+  window.loadFromCloud = async function() {
+    try {
+      const snap = await getDoc(doc(db, 'users', USER_ID));
+      if (snap.exists()) {
+        const data = snap.data();
+        return JSON.parse(data.cards);
+      }
+    } catch(e) { console.error('Cloud load error:', e); }
+    return null;
+  };
+
+  // 앱 초기화 — 클라우드 데이터 우선 로드
+  window.initApp = async function() {
+    const cloudCards = await window.loadFromCloud();
+    if (cloudCards && cloudCards.length > 0) {
+      window._cards = cloudCards;
+    }
+    window._cloudReady = true;
+    if (window._onCloudReady) window._onCloudReady();
+  };
+
+  window.initApp();
+</script>
+</head>
+<body>
+<div id="phone">
+<div id="app">
+
+<!-- ══════════════════════════════════════════════════
+     HOME VIEW
+══════════════════════════════════════════════════ -->
+<div class="view" id="v-home">
+  <div class="status-bar">
+    <span class="sb-time" id="sb-time">9:41</span>
+    <div class="sb-icons">📶 🔋</div>
+  </div>
+  <div class="home-hdr">
+    <div class="home-top">
+      <div class="logo">
+        <span class="logo-ttl">카득카득</span>
+        <span class="logo-sub">내 카드 혜택 한눈에</span>
+      </div>
+      <div class="add-fab-wrap">
+        <button class="add-fab" id="add-fab"
+          onclick="openSheet('addCard')"
+          ontouchstart="this.classList.add('expanded')"
+          ontouchend="this.classList.remove('expanded')"
+          ontouchcancel="this.classList.remove('expanded')">
+          <span class="add-fab-label">카드 추가</span>
+          <span class="add-fab-icon">+</span>
+        </button>
+      </div>
+    </div>
+    <div class="sum-row">
+      <div class="sum-chip"><div class="sum-chip-lbl">등록 카드</div><div class="sum-chip-val"   id="sum-cards">0장</div></div>
+      <div class="sum-chip"><div class="sum-chip-lbl">실적 달성</div><div class="sum-chip-val g" id="sum-done">0장</div></div>
+      <div class="sum-chip"><div class="sum-chip-lbl">이번 달 절약</div><div class="sum-chip-val a" id="sum-saved">0원</div></div>
+    </div>
+  </div>
+  <div class="ai-banner" onclick="goView('v-ai')">
+    <div class="ai-banner-glow"></div>
+    <div class="ai-banner-body">
+      <div class="ai-banner-ttl">이번 달 실적 자동으로 채우기</div>
+      <div class="ai-banner-row">
+        <div class="ai-banner-icon">🤖</div>
+        <div class="ai-banner-sub">카드사·토스·뱅크샐러드 등<br>캡처를 올리면 AI가 바로 반영해요</div>
+      </div>
+    </div>
+    <div class="ai-banner-cta-wrap">
+      <div class="ai-banner-cta">실적<br>반영하기</div>
+      <div class="ai-finger">👆</div>
+    </div>
+  </div>
+  <div class="sec-lbl">내 카드</div>
+  <div class="scroll-fade-wrap">
+    <div class="scroll-area">
+      <div id="card-list" style="padding-bottom:24px"></div>
+    </div>
+    <div class="scroll-fade-top"></div>
+  </div>
+  <div class="bottom-nav">
+    <button class="bn-tab active" id="tab-home" onclick="switchTab('home')"><div class="bn-icon">💳</div><div class="bn-label">카드</div></button>
+    <button class="bn-tab"        id="tab-chat" onclick="switchTab('chat')"><div class="bn-icon">💬</div><div class="bn-label">AI 상담</div></button>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════
+     RECOMMEND VIEW
+══════════════════════════════════════════════════ -->
+<div class="view slide-hidden" id="v-rec">
+  <div class="status-bar">
+    <span class="sb-time" id="sb-time-rec">9:41</span>
+    <div class="sb-icons">📶 🔋</div>
+  </div>
+  <div class="rec-hdr">
+    <div class="rec-search-wrap">
+      <span class="rec-search-ico">🔍</span>
+      <input class="rec-search" id="rec-input" type="text"
+        placeholder="가게·브랜드 검색 (예: 스타벅스, GS25)"
+        oninput="onRecInput()"
+        onkeydown="if(event.key==='Enter') doSearch()"/>
+      <button class="rec-search-btn" onclick="doSearch()">검색</button>
+    </div>
+    <div class="rec-cats" id="rec-cats"></div>
+  </div>
+  <div class="scroll-area">
+    <div id="savings-summary"></div>
+    <div class="rec-result-body">
+      <div class="rec-result-title" id="rec-result-title" style="display:none"></div>
+      <div id="rec-list"></div>
+    </div>
+  </div>
+  <div class="bottom-nav">
+    <button class="bn-tab"        onclick="switchTab('home')"><div class="bn-icon">💳</div><div class="bn-label">카드</div></button>
+    <button class="bn-tab active" onclick="switchTab('chat')"><div class="bn-icon">💬</div><div class="bn-label">AI 상담</div></button>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════
+     CHAT VIEW
+══════════════════════════════════════════════════ -->
+<div class="view slide-hidden" id="v-chat">
+  <div class="status-bar">
+    <span class="sb-time" id="sb-time-chat">9:41</span>
+    <div class="sb-icons">📶 🔋</div>
+  </div>
+  <div class="chat-hdr">
+    <div class="chat-hdr-ttl">💬 AI 카드 상담</div>
+    <div class="chat-hdr-sub">카드 혜택·실적·추천을 물어보세요</div>
+  </div>
+  <!-- 빠른 질문 -->
+  <div class="chat-quick" id="chat-quick">
+    <button class="chat-qbtn" onclick="sendQuick('내 카드 혜택 알려줘')">내 카드 혜택 알려줘</button>
+    <button class="chat-qbtn" onclick="sendQuick('이번달 실적 현황은?')">이번달 실적 현황은?</button>
+    <button class="chat-qbtn" onclick="sendQuick('편의점 결제 어떤 카드가 좋아?')">편의점 어떤 카드?</button>
+    <button class="chat-qbtn" onclick="sendQuick('이번달 얼마나 절약했어?')">이번달 절약액은?</button>
+  </div>
+  <!-- 메시지 영역 -->
+  <div class="scroll-area" id="chat-messages">
+    <div class="chat-welcome">
+      <div class="chat-welcome-ico">🤖</div>
+      <div class="chat-welcome-ttl">안녕하세요!</div>
+      <div class="chat-welcome-txt">카득카득 AI 상담사예요.<br>카드 혜택, 실적, 추천 등<br>무엇이든 물어보세요 😊</div>
+    </div>
+  </div>
+  <!-- 입력창 -->
+  <div class="chat-input-wrap">
+    <input class="chat-input" id="chat-input" type="text"
+      placeholder="메시지를 입력하세요..."
+      onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendChat()}"/>
+    <button class="chat-send-btn" id="chat-send-btn" onclick="sendChat()">↑</button>
+  </div>
+  <div class="bottom-nav">
+    <button class="bn-tab"        onclick="switchTab('home')"><div class="bn-icon">💳</div><div class="bn-label">카드</div></button>
+    <button class="bn-tab active" onclick="switchTab('chat')"><div class="bn-icon">💬</div><div class="bn-label">AI 상담</div></button>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════
+     AI SCAN VIEW
+══════════════════════════════════════════════════ -->
+<div class="view slide-hidden" id="v-ai">
+  <div class="status-bar">
+    <span class="sb-time" id="sb-time-ai">9:41</span>
+    <div class="sb-icons">📶 🔋</div>
+  </div>
+  <div class="ai-scan-hdr">
+    <button class="back-btn" onclick="goView('v-home')">← 홈</button>
+    <div class="ai-scan-ttl" id="ai-scan-ttl">🤖 AI 실적 자동 입력</div>
+    <div class="ai-scan-sub" id="ai-scan-sub">카드사 앱, 토스, 뱅크샐러드 등 캡처를 올려주세요</div>
+    <div class="ai-mode-tabs">
+      <button class="ai-mode-tab active" id="tab-perf"    onclick="switchScanMode('perf')">📊 실적 입력</button>
+      <button class="ai-mode-tab"        id="tab-benefit" onclick="switchScanMode('benefit')">🎁 혜택 추가</button>
+    </div>
+  </div>
+  <div class="scroll-area">
+    <div class="ai-upload-area" onclick="document.getElementById('file-input').click()">
+      <div class="ai-upload-ico">📸</div>
+      <div class="ai-upload-ttl">이미지 업로드</div>
+      <div class="ai-upload-sub" id="ai-upload-sub">카드사 앱·토스·뱅크샐러드 등<br>카드 사용금액이 보이는 화면 캡처</div>
+    </div>
+    <input type="file" id="file-input" accept="image/*" onchange="onFileSelect(event)">
+    <div id="ai-preview-wrap"></div>
+    <button class="ai-scan-btn" id="scan-btn" disabled onclick="doScan()">
+      <span id="scan-btn-text">이미지를 먼저 업로드해주세요</span>
+    </button>
+    <div id="ai-result-wrap" style="padding-bottom:20px"></div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════
+     DETAIL VIEW
+══════════════════════════════════════════════════ -->
+<div class="view slide-hidden" id="v-detail">
+  <div class="status-bar">
+    <span class="sb-time" id="sb-time-det">9:41</span>
+    <div class="sb-icons">📶 🔋</div>
+  </div>
+  <div class="detail-hdr">
+    <button class="back-btn" onclick="goBack()">← 목록</button>
+    <div id="dh-hero"></div>
+  </div>
+  <div class="scroll-area">
+    <div id="detail-body" style="padding-bottom:20px"></div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════
+     BOTTOM SHEETS
+══════════════════════════════════════════════════ -->
+
+<!-- 카드 추가 -->
+<div class="overlay" id="ov-addCard">
+  <div class="sheet">
+    <div class="s-handle"></div>
+    <div class="s-title">카드 추가 <button class="s-close" onclick="closeSheet('addCard')">✕</button></div>
+    <div class="fg"><label class="fl">카드사</label>
+      <select class="fs" id="f-issuer">
+        <option>신한</option><option>삼성</option><option>현대</option><option>KB국민</option>
+        <option>롯데</option><option>우리</option><option>하나</option><option>농협</option>
+        <option>카카오뱅크</option><option>토스뱅크</option><option>기타</option>
+      </select>
+    </div>
+    <div class="fg"><label class="fl">카드 이름</label><input class="fi" id="f-name" type="text" placeholder="예: Deep Dream"/></div>
+    <div class="fg"><label class="fl">종류</label>
+      <select class="fs" id="f-type">
+        <option value="credit">신용카드</option><option value="check">체크카드</option>
+      </select>
+    </div>
+    <div class="fg">
+      <label class="fl">실적 추적</label>
+      <div class="toggle-row">
+        <button type="button" class="toggle-btn active" id="f-hasperf-on"  onclick="setHasPerf(true)">추적함</button>
+        <button type="button" class="toggle-btn"        id="f-hasperf-off" onclick="setHasPerf(false)">추적 안 함</button>
+      </div>
+    </div>
+    <div id="f-perf-fields">
+    <div class="frow">
+      <div class="fg"><label class="fl">월 실적 목표 (원)</label><input class="fi" id="f-tgt" type="number" placeholder="300000" inputmode="numeric"/></div>
+      <div class="fg"><label class="fl">이번 달 실적 (원)</label><input class="fi"  id="f-cur" type="number" placeholder="0"      inputmode="numeric"/></div>
+    </div>
+    </div>
+    <div class="fg"><label class="fl">메모 (선택)</label><textarea class="fta" id="f-memo" placeholder="주요 용도, 특이사항 등"></textarea></div>
+    <button class="btn-primary" onclick="saveCard()">저장</button>
+  </div>
+</div>
+
+<!-- 혜택 추가 -->
+<div class="overlay" id="ov-addBenefit">
+  <div class="sheet">
+    <div class="s-handle"></div>
+    <div class="s-title">혜택 추가 <button class="s-close" onclick="closeSheet('addBenefit')">✕</button></div>
+
+    <!-- 탭 -->
+    <div class="toggle-row" style="margin-bottom:16px">
+      <button type="button" class="toggle-btn active" id="btab-manual" onclick="switchBenefitTab('manual')">✏️ 직접 입력</button>
+      <button type="button" class="toggle-btn"        id="btab-scan"   onclick="switchBenefitTab('scan')">📷 이미지 스캔</button>
+    </div>
+
+    <!-- 직접 입력 패널 -->
+    <div id="btab-manual-panel">
+      <div class="fg"><label class="fl">카테고리</label>
+        <select class="fs" id="b-cat">
+          <option>편의점</option><option>카페</option><option>주유</option><option>마트/쇼핑</option>
+          <option>배달앱</option><option>영화/문화</option><option>통신</option><option>교통</option>
+          <option>병원/약국</option><option>항공/여행</option><option>온라인쇼핑</option>
+          <option>구독서비스</option><option>외식</option><option>기타</option>
+        </select>
+      </div>
+      <div class="fg"><label class="fl">혜택 내용</label><input class="fi" id="b-desc" type="text" placeholder="예: GS25 5% 할인"/></div>
+      <div class="frow">
+        <div class="fg"><label class="fl">할인/적립률 (%)</label><input class="fi" id="b-rate"  type="number" placeholder="5" inputmode="decimal"/></div>
+        <div class="fg"><label class="fl">월 한도 (0=무제한)</label><input class="fi" id="b-limit" type="number" placeholder="0" inputmode="numeric"/></div>
+      </div>
+      <div class="fg"><label class="fl">혜택 만료일 (선택)</label><input class="fi" id="b-expiry" type="date"/></div>
+      <div class="fg"><label class="fl">조건/비고 (선택)</label><input class="fi" id="b-cond" type="text" placeholder="예: 전월 실적 30만원 이상"/></div>
+      <button class="btn-primary" onclick="saveBenefit()">저장</button>
+    </div>
+
+    <!-- AI 스캔 패널 -->
+    <div id="btab-scan-panel" style="display:none">
+      <div class="sheet-upload-area" id="sheet-upload-area" onclick="document.getElementById('sheet-file-input').click()">
+        <div class="sheet-upload-ico">📸</div>
+        <div class="sheet-upload-ttl">이미지 업로드</div>
+        <div class="sheet-upload-sub">카드사 앱 혜택 탭, 혜택 안내가 나온<br>이미지나 캡처를 올려주시면<br>AI가 정리해서 올려드릴게요</div>
+      </div>
+      <input type="file" id="sheet-file-input" accept="image/*" onchange="onSheetFileSelect(event)" style="display:none">
+      <div id="sheet-preview-wrap"></div>
+      <button class="ai-scan-btn" id="sheet-scan-btn" disabled onclick="doSheetScan()" style="margin:10px 0 0;width:100%">
+        <span id="sheet-scan-btn-text">이미지를 먼저 업로드해주세요</span>
+      </button>
+      <div id="sheet-result-wrap" style="padding-bottom:8px"></div>
+    </div>
+  </div>
+</div>
+
+<!-- 실적 업데이트 -->
+<div class="overlay" id="ov-updatePerf">
+  <div class="sheet">
+    <div class="s-handle"></div>
+    <div class="s-title">실적 업데이트 <button class="s-close" onclick="closeSheet('updatePerf')">✕</button></div>
+    <div class="fg"><label class="fl">이번 달 사용 금액</label><input class="fi" id="p-cur" type="number" inputmode="numeric" placeholder="185000"/></div>
+    <div class="fg"><label class="fl">월 실적 목표</label><input class="fi"       id="p-tgt" type="number" inputmode="numeric" placeholder="300000"/></div>
+    <button class="btn-primary" onclick="updatePerf()">저장</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+</div></div>
+
+<script>
+'use strict';
+
+// ══════════════════════════════════════════════════
+// 상수 — 카테고리 아이콘 / 배경색 / 브랜드 매핑
+// ══════════════════════════════════════════════════
+const ICON = {
+  '편의점':'🏪','카페':'☕','주유':'⛽','마트/쇼핑':'🛒',
+  '배달앱':'🛵','영화/문화':'🎬','통신':'📱','교통':'🚌',
+  '병원/약국':'💊','항공/여행':'✈️','온라인쇼핑':'🛍️',
+  '구독서비스':'📺','외식':'🍽️','기타':'💡'
+};
+const IBGC = {
+  '편의점':'rgba(91,141,238,.18)','카페':'rgba(168,132,94,.2)','주유':'rgba(245,166,35,.18)',
+  '마트/쇼핑':'rgba(61,219,138,.16)','배달앱':'rgba(245,214,35,.16)','영화/문화':'rgba(201,79,224,.18)',
+  '통신':'rgba(79,204,224,.16)','교통':'rgba(124,110,245,.18)','병원/약국':'rgba(245,78,78,.16)',
+  '항공/여행':'rgba(91,141,238,.18)','온라인쇼핑':'rgba(245,166,35,.16)',
+  '구독서비스':'rgba(61,219,138,.16)','외식':'rgba(245,166,35,.16)','기타':'rgba(139,143,168,.14)'
+};
+const BRAND_CAT = {
+  '스타벅스':'카페','투썸':'카페','이디야':'카페','메가커피':'카페','빽다방':'카페',
+  'gs25':'편의점','cu':'편의점','세븐일레븐':'편의점',
+  '배달의민족':'배달앱','배민':'배달앱','쿠팡이츠':'배달앱','요기요':'배달앱',
+  '쿠팡':'온라인쇼핑','11번가':'온라인쇼핑','gmarket':'온라인쇼핑','네이버쇼핑':'온라인쇼핑',
+  '이마트':'마트/쇼핑','홈플러스':'마트/쇼핑','코스트코':'마트/쇼핑','롯데마트':'마트/쇼핑',
+  '넷플릭스':'구독서비스','유튜브':'구독서비스','왓챠':'구독서비스','스포티파이':'구독서비스',
+  'kt':'통신','sk':'통신','lg':'통신',
+  '지하철':'교통','버스':'교통','택시':'교통','카카오택시':'교통',
+  'gs칼텍스':'주유','sk주유':'주유','현대오일':'주유',
+  'cgv':'영화/문화','메가박스':'영화/문화','롯데시네마':'영화/문화'
+};
+
+
+// ══════════════════════════════════════════════════
+// 데이터
+// ══════════════════════════════════════════════════
+let cards = JSON.parse(localStorage.getItem('cbApp4') || 'null');
+let cid = null;
+let prevView = 'v-home';
+let scanImgB64 = null;
+
+if (!cards) {
+  cards = [
+    {
+      id:'s1', name:'Deep Dream', issuer:'신한', type:'credit',
+      targetPerf:300000, currentPerf:185000, hasPerf:true, memo:'주요 생활비 카드',
+      perfHistory:[{month:'2026-02',amount:310000},{month:'2026-01',amount:280000}],
+      benefits:[
+        {id:'b1',category:'편의점',   desc:'GS25, CU 5% 할인',        rate:5,  limit:0,     expiry:'',           condition:'월 실적 30만원 이상'},
+        {id:'b2',category:'카페',     desc:'스타벅스·투썸 10% 할인',   rate:10, limit:10000, expiry:'',           condition:''},
+        {id:'b3',category:'배달앱',   desc:'배달의민족 3% 캐시백',     rate:3,  limit:5000,  expiry:'2026-06-30', condition:''}
+      ]
+    },
+    {
+      id:'s2', name:'taptap O', issuer:'삼성', type:'credit',
+      targetPerf:500000, currentPerf:500000, hasPerf:true, memo:'온라인 쇼핑 전용',
+      perfHistory:[{month:'2026-02',amount:520000}],
+      benefits:[
+        {id:'b4',category:'온라인쇼핑',desc:'쿠팡·11번가 7% 할인',          rate:7, limit:20000,expiry:'',condition:''},
+        {id:'b5',category:'주유',      desc:'전국 주유소 리터당 60원 할인', rate:4, limit:0,    expiry:'',condition:'전월 실적 50만원 이상'}
+      ]
+    },
+    {
+      id:'s3', name:'iD Check', issuer:'현대', type:'check',
+      targetPerf:0, currentPerf:0, hasPerf:false, memo:'',
+      perfHistory:[],
+      benefits:[
+        {id:'b6',category:'교통',     desc:'대중교통 10% 할인',        rate:10, limit:5000, expiry:'',           condition:''},
+        {id:'b7',category:'마트/쇼핑',desc:'이마트·홈플러스 3% 할인', rate:3,  limit:0,    expiry:'2026-03-31', condition:''}
+      ]
+    }
+  ];
+  save();
+}
+
+function save() {
+  localStorage.setItem('cbApp4', JSON.stringify(cards));
+  if (window.saveToCloud) window.saveToCloud(cards);
+}
+function uid()  { return Date.now().toString(36) + Math.random().toString(36).slice(2,5); }
+function fmt(n) { return Number(n).toLocaleString('ko-KR') + '원'; }
+
+
+// ══════════════════════════════════════════════════
+// 시계
+// ══════════════════════════════════════════════════
+tick(); setInterval(tick, 10000);
+
+
+// ══════════════════════════════════════════════════
+// 화면 전환
+// ══════════════════════════════════════════════════
+let currentView = 'v-home';
+
+function goView(id) {
+  prevView = currentView;
+  document.getElementById(currentView).classList.add('slide-out');
+  setTimeout(() => document.getElementById(prevView).classList.add('slide-hidden'), 300);
+  document.getElementById(id).classList.remove('slide-hidden','slide-out');
+  currentView = id;
+}
+function goBack() { goViewReverse(prevView || 'v-home'); }
+function goViewReverse(id) {
+  document.getElementById(currentView).classList.add('slide-hidden');
+  document.getElementById(id).classList.remove('slide-out','slide-hidden');
+  currentView = id;
+  if (id === 'v-home') renderHome();
+  if (id === 'v-rec')  renderRec();
+}
+function switchTab(tab) {
+  const views = { home:'v-home', chat:'v-chat' };
+  Object.entries(views).forEach(([t, vid]) => {
+    const el = document.getElementById(vid);
+    if (t === tab) el.classList.remove('slide-hidden','slide-out');
+    else           el.classList.add('slide-hidden');
+  });
+  currentView = views[tab];
+  if (tab === 'home') renderHome();
+}
+function openDetail(id) {
+  cid = id; renderDetail(id); prevView = currentView;
+  document.getElementById(currentView).classList.add('slide-out');
+  setTimeout(() => document.getElementById(prevView).classList.add('slide-hidden'), 300);
+  document.getElementById('v-detail').classList.remove('slide-hidden','slide-out');
+  currentView = 'v-detail';
+}
+
+
+// ══════════════════════════════════════════════════
+// 바텀 시트
+// ══════════════════════════════════════════════════
+function openSheet(id, cardId) {
+  if (cardId) cid = cardId;
+  if (id === 'updatePerf') {
+    const c = cards.find(c => c.id === cid);
+    if (c) {
+      document.getElementById('p-cur').value = c.currentPerf || 0;
+      document.getElementById('p-tgt').value = c.targetPerf  || 0;
+    }
+  }
+  document.getElementById('ov-' + id).classList.add('open');
+}
+function closeSheet(id) {
+  document.getElementById('ov-' + id).classList.remove('open');
+  if (id === 'addBenefit') { clearSheetScan(); switchBenefitTab('manual'); }
+}
+document.querySelectorAll('.overlay').forEach(o =>
+  o.addEventListener('click', e => { if (e.target === o) o.classList.remove('open'); })
+);
+
+
+// ══════════════════════════════════════════════════
+// 토스트
+// ══════════════════════════════════════════════════
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+
+// ══════════════════════════════════════════════════
+// CRUD
+// ══════════════════════════════════════════════════
+// ══════════════════════════════════════════════════
+// 혜택 추가 시트 — 탭 전환 + 시트 내 AI 스캔
+// ══════════════════════════════════════════════════
+let sheetImgB64 = null;
+
+function switchBenefitTab(tab) {
+  const isManual = tab === 'manual';
+  document.getElementById('btab-manual').classList.toggle('active',  isManual);
+  document.getElementById('btab-scan').classList.toggle('active',   !isManual);
+  document.getElementById('btab-manual-panel').style.display = isManual ? '' : 'none';
+  document.getElementById('btab-scan-panel').style.display   = isManual ? 'none' : '';
+}
+
+function onSheetFileSelect(e) {
+  const file = e.target.files[0]; if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    sheetImgB64 = ev.target.result.split(',')[1];
+    document.getElementById('sheet-preview-wrap').innerHTML = `
+      <div class="ai-preview">
+        <img src="${ev.target.result}" alt="preview"/>
+        <button class="ai-preview-clear" onclick="clearSheetScan()">✕</button>
+      </div>`;
+    document.getElementById('sheet-scan-btn').disabled = false;
+    document.getElementById('sheet-scan-btn-text').textContent = 'AI로 혜택 읽기';
+    document.getElementById('sheet-result-wrap').innerHTML = '';
+  };
+  reader.readAsDataURL(file);
+}
+
+function clearSheetScan() {
+  sheetImgB64 = null;
+  document.getElementById('sheet-preview-wrap').innerHTML  = '';
+  document.getElementById('sheet-result-wrap').innerHTML   = '';
+  document.getElementById('sheet-file-input').value        = '';
+  document.getElementById('sheet-scan-btn').disabled       = true;
+  document.getElementById('sheet-scan-btn-text').textContent = '이미지를 먼저 업로드해주세요';
+}
+
+async function doSheetScan() {
+  if (!sheetImgB64) return;
+  const btn = document.getElementById('sheet-scan-btn');
+  btn.disabled = true;
+  document.getElementById('sheet-scan-btn-text').innerHTML = '<div class="spinner"></div> AI가 읽는 중...';
+
+  const catList = Object.keys(ICON).join(', ');
+  const prompt = `이 이미지는 카드사 앱이나 카드 혜택 안내 화면의 캡처입니다.
+이미지에서 카드 혜택 목록을 읽어주세요.
+카테고리는 반드시 다음 중 하나를 선택하세요: ${catList}
+반드시 다음 JSON 형식으로만 응답하세요 (다른 텍스트 없이):
+{"benefits":[{"category":"카테고리","desc":"혜택 설명","rate":숫자,"limit":월한도원(0=무제한),"condition":"조건(없으면 빈문자열)"}],"memo":"참고사항"}
+혜택을 찾을 수 없으면 benefits를 빈 배열로 반환하세요.`;
+
+  try {
+    const resp = await fetch('https://kadeuk-api.jugusu0803.workers.dev', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514', max_tokens: 2000,
+        messages: [{ role:'user', content:[
+          { type:'image', source:{ type:'base64', media_type:'image/jpeg', data:sheetImgB64 } },
+          { type:'text', text:prompt }
+        ]}]
+      })
+    });
+    const data   = await resp.json();
+    const raw    = data.content?.find(b => b.type==='text')?.text || '';
+    const parsed = JSON.parse(raw.replace(/```json|```/g,'').trim());
+    renderSheetScanResult(parsed);
+  } catch(err) {
+    document.getElementById('sheet-result-wrap').innerHTML = `
+      <div class="ai-error-box" style="margin:10px 0 0">
+        <div class="ai-error-ttl">인식에 실패했어요</div>
+        <div class="ai-error-msg">${err.message}</div>
+        <button class="btn-sm-sub" onclick="clearSheetScan()">다시 시도</button>
+      </div>`;
+  }
+  btn.disabled = false;
+  document.getElementById('sheet-scan-btn-text').textContent = '다시 스캔하기';
+}
+
+function renderSheetScanResult(parsed) {
+  const benefits = parsed.benefits || [];
+  if (!benefits.length) {
+    document.getElementById('sheet-result-wrap').innerHTML = `
+      <div class="ai-empty-box" style="margin:10px 0 0">
+        <div class="ai-empty-ico">🤔</div>
+        <div class="ai-empty-ttl">혜택 정보를 찾지 못했어요</div>
+        <div class="ai-empty-desc">카드사 앱의 혜택 탭이나<br>혜택 안내 화면을 캡처해서<br>다시 시도해보세요</div>
+        <button class="btn-sm-sub" onclick="clearSheetScan()">다시 시도</button>
+      </div>`;
+    return;
+  }
+
+  // 전체 선택 기본값
+  let sheetSelected = new Set(benefits.map((_,i) => i));
+
+  const renderList = () => {
+    document.getElementById('sheet-blist').innerHTML = benefits.map((b,i) => {
+      const sel = sheetSelected.has(i);
+      return `
+        <div class="bscan-item ${sel?'selected':''}" onclick="toggleSheetBenefit(${i})">
+          <div class="bscan-check">${sel?'✓':''}</div>
+          <div class="bscan-body">
+            <div class="bscan-cat">${ICON[b.category]||'💡'} ${b.category}</div>
+            <div class="bscan-desc">${b.desc}</div>
+            <div class="bscan-meta">${b.rate>0?b.rate+'% ':''}${b.limit>0?'· 한도 '+fmt(b.limit):''}${b.condition?' · '+b.condition:''}</div>
+          </div>
+          ${b.rate>0?`<div class="bscan-rate">${b.rate}%</div>`:''}
+        </div>`;
+    }).join('');
+    const cnt = document.getElementById('sheet-apply-cnt');
+    if (cnt) cnt.textContent = sheetSelected.size;
+  };
+
+  window._sheetBenefits  = benefits;
+  window._sheetSelected  = sheetSelected;
+  window.toggleSheetBenefit = (i) => {
+    sheetSelected.has(i) ? sheetSelected.delete(i) : sheetSelected.add(i);
+    renderList();
+  };
+
+  document.getElementById('sheet-result-wrap').innerHTML = `
+    <div style="margin-top:12px">
+      <div style="font-size:11px;font-weight:700;color:var(--c-green);margin-bottom:8px">✓ ${benefits.length}개 혜택 인식 완료${parsed.memo?' · '+parsed.memo:''}</div>
+      <div id="sheet-blist"></div>
+      <button class="ai-apply-btn" style="margin-top:8px" onclick="applySheetBenefits()">
+        선택한 혜택 추가하기 (<span id="sheet-apply-cnt">${benefits.length}</span>개)
+      </button>
+    </div>`;
+  renderList();
+}
+
+function applySheetBenefits() {
+  const card = cards.find(c => c.id === cid); if (!card) return;
+  const sel  = window._sheetSelected;
+  if (!sel || !sel.size) { toast('추가할 혜택을 선택해주세요'); return; }
+  sel.forEach(i => {
+    const b = window._sheetBenefits[i];
+    card.benefits.push({
+      id: uid(), category: b.category, desc: b.desc,
+      rate: b.rate||0, limit: b.limit||0, expiry: '', condition: b.condition||''
+    });
+  });
+  save();
+  toast(`${sel.size}개 혜택이 추가됐어요 ✓`);
+  closeSheet('addBenefit');
+  clearSheetScan();
+  switchBenefitTab('manual');
+  renderDetail(cid);
+}
+
+
+let _hasPerf = true;
+function setHasPerf(val) {
+  _hasPerf = val;
+  document.getElementById('f-hasperf-on').classList.toggle('active', val);
+  document.getElementById('f-hasperf-off').classList.toggle('active', !val);
+  document.getElementById('f-perf-fields').style.display = val ? '' : 'none';
+}
+
+function saveCard() {
+  const name = document.getElementById('f-name').value.trim();
+  if (!name) { toast('카드 이름을 입력해주세요'); return; }
+  cards.push({
+    id: uid(), name,
+    issuer:      document.getElementById('f-issuer').value,
+    type:        document.getElementById('f-type').value,
+    hasPerf:     _hasPerf,
+    targetPerf:  _hasPerf ? (parseInt(document.getElementById('f-tgt').value) || 0) : 0,
+    currentPerf: _hasPerf ? (parseInt(document.getElementById('f-cur').value) || 0) : 0,
+    memo:        document.getElementById('f-memo').value.trim(),
+    perfHistory: [], benefits: []
+  });
+  save(); closeSheet('addCard');
+  ['f-name','f-tgt','f-cur','f-memo'].forEach(id => document.getElementById(id).value = '');
+  setHasPerf(true); // 토글 초기화
+  renderHome(); toast('카드가 추가됐어요 ✓');
+}
+
+function saveBenefit() {
+  const desc = document.getElementById('b-desc').value.trim();
+  if (!desc) { toast('혜택 내용을 입력해주세요'); return; }
+  const card = cards.find(c => c.id === cid); if (!card) return;
+  card.benefits.push({
+    id: uid(),
+    category:  document.getElementById('b-cat').value, desc,
+    rate:      parseFloat(document.getElementById('b-rate').value)  || 0,
+    limit:     parseInt(document.getElementById('b-limit').value)   || 0,
+    expiry:    document.getElementById('b-expiry').value,
+    condition: document.getElementById('b-cond').value.trim()
+  });
+  save(); closeSheet('addBenefit');
+  ['b-desc','b-rate','b-limit','b-expiry','b-cond'].forEach(id => document.getElementById(id).value = '');
+  renderDetail(cid); toast('혜택이 추가됐어요 ✓');
+}
+
+function updatePerf() {
+  const card = cards.find(c => c.id === cid); if (!card) return;
+  card.currentPerf = parseInt(document.getElementById('p-cur').value) || 0;
+  card.targetPerf  = parseInt(document.getElementById('p-tgt').value) || 0;
+  card.hasPerf     = true;
+  const ym = new Date().toISOString().slice(0,7);
+  if (!card.perfHistory) card.perfHistory = [];
+  const ix = card.perfHistory.findIndex(h => h.month === ym);
+  if (ix >= 0) card.perfHistory[ix].amount = card.currentPerf;
+  else         card.perfHistory.unshift({ month:ym, amount:card.currentPerf });
+  save(); closeSheet('updatePerf'); renderDetail(cid); toast('실적이 업데이트됐어요 ✓');
+}
+
+function deleteCard() {
+  if (!confirm('이 카드를 삭제할까요?')) return;
+  cards = cards.filter(c => c.id !== cid);
+  save(); goBack(); renderHome(); toast('카드가 삭제됐어요');
+}
+
+function deleteBenefit(bid) {
+  const card = cards.find(c => c.id === cid); if (!card) return;
+  card.benefits = card.benefits.filter(b => b.id !== bid);
+  save(); renderDetail(cid); toast('혜택이 삭제됐어요');
+}
+
+
+// ══════════════════════════════════════════════════
+// 절약 계산
+// ══════════════════════════════════════════════════
+function calcSaved() {
+  return Math.round(cards.reduce((total, c) =>
+    total + (c.benefits||[]).reduce((sum, b) => {
+      if (!b.rate || !c.currentPerf) return sum;
+      const raw = c.currentPerf * (b.rate / 100);
+      return sum + (b.limit > 0 ? Math.min(raw, b.limit) : raw);
+    }, 0)
+  , 0));
+}
+
+
+// ══════════════════════════════════════════════════
+// 홈 렌더
+// ══════════════════════════════════════════════════
+function renderHome() {
+  document.getElementById('sum-cards').textContent = cards.length + '장';
+  document.getElementById('sum-done').textContent  = cards.filter(c => c.hasPerf && c.targetPerf > 0 && c.currentPerf >= c.targetPerf).length + '장';
+  const saved = calcSaved();
+  document.getElementById('sum-saved').textContent = saved > 0 ? fmt(saved) : '0원';
+
+  const el = document.getElementById('card-list');
+  if (!cards.length) {
+    el.innerHTML = `
+      <div class="empty-state">
+        <div class="empty-state-icon">💳</div>
+        <div class="empty-state-text">아직 카드가 없어요<br>오른쪽 위 + 버튼으로 추가해보세요</div>
+      </div>`;
+    return;
+  }
+  el.innerHTML = cards.map(c => {
+    const pct  = c.hasPerf ? (c.targetPerf > 0 ? Math.min(100, Math.round(c.currentPerf / c.targetPerf * 100)) : 0) : -1;
+    const bc   = pct >= 100 ? 'done' : pct >= 60 ? 'good' : 'warn';
+    const tags = (c.benefits||[]).slice(0,4).map(b =>
+      `<span class="ctag">${ICON[b.category]||'💡'} ${b.category}</span>`).join('');
+    const more = c.benefits.length > 4 ? `<span class="ctag">+${c.benefits.length-4}</span>` : '';
+    return `
+      <div class="card-row" onclick="openDetail('${c.id}')">
+        <div class="cr-main">
+          <div class="type-chip cr-chip ${c.type}">${c.type==='credit'?'CREDIT':'CHECK'}</div>
+          <div class="cr-info">
+            <div class="cr-name">${c.name}</div>
+            <div class="cr-sub"><span class="tbadge ${c.type}">${c.type==='credit'?'신용':'체크'}</span>${c.issuer}카드</div>
+          </div>
+          <div class="cr-arrow">›</div>
+        </div>
+        <div class="cr-perf">
+          <div class="cr-perf-row">
+            <span class="cr-perf-lbl">이번 달 실적</span>
+            ${pct >= 0
+              ? `<span><span class="cr-perf-cur">${fmt(c.currentPerf)}</span><span class="cr-perf-tot"> / ${fmt(c.targetPerf)}</span></span>`
+              : `<span class="cr-perf-tot">목표 미설정</span>`}
+          </div>
+          ${pct >= 0 ? `<div class="bar"><div class="bar-f ${bc}" style="width:${pct}%"></div></div>` : ''}
+        </div>
+        ${c.benefits.length ? `<div class="cr-tags">${tags}${more}</div>` : ''}
+      </div>`;
+  }).join('');
+}
+
+
+// ══════════════════════════════════════════════════
+// 추천 렌더
+// ══════════════════════════════════════════════════
+let activeCat = null;
+
+function renderRec() {
+  const allCats = [...new Set(cards.flatMap(c => (c.benefits||[]).map(b => b.category)))];
+  document.getElementById('rec-cats').innerHTML = allCats.map(cat =>
+    `<button class="rec-cat ${cat===activeCat?'active':''}" onclick="selectCat('${cat}')">${ICON[cat]||''} ${cat}</button>`
+  ).join('');
+  renderSavings();
+  if (activeCat) showCatResult(activeCat);
+}
+
+function selectCat(cat) { activeCat = cat; renderRec(); }
+
+function showCatResult(cat) {
+  const titleEl = document.getElementById('rec-result-title');
+  titleEl.style.display = 'block';
+  titleEl.textContent = `${ICON[cat]||''} ${cat} 결제 추천`;
+  const results = cards.map(c => {
+    const best = (c.benefits||[]).filter(b => b.category===cat).sort((a,b) => b.rate-a.rate)[0];
+    return { card:c, benefit:best, rate: best ? best.rate : 0 };
+  }).sort((a,b) => b.rate - a.rate);
+  document.getElementById('rec-list').innerHTML = results.map((r,i) => recCardHTML(r,i)).join('');
+}
+
+function recCardHTML(r, i) {
+  const medal = i===0&&r.rate>0?'🥇':i===1&&r.rate>0?'🥈':i===2&&r.rate>0?'🥉':'—';
+  return `
+    <div class="rec-card ${i===0&&r.rate>0?'best':''}">
+      <div class="rec-rank">${medal}</div>
+      <div class="rec-info">
+        <div class="rec-card-name">${r.card.name}<span class="rec-card-sub">${r.card.issuer}</span></div>
+        <div class="rec-benefit">${r.benefit ? r.benefit.desc : '해당 혜택 없음'}</div>
+        ${r.benefit?.condition ? `<div class="rec-cond">📌 ${r.benefit.condition}</div>` : ''}
+      </div>
+      <div class="rec-rate ${r.rate===0?'none':''}">${r.rate>0 ? r.rate+'%' : '없음'}</div>
+    </div>`;
+}
+
+function onRecInput() {
+  const q = document.getElementById('rec-input').value.trim();
+  if (!q) {
+    document.getElementById('rec-result-title').style.display = 'none';
+    document.getElementById('rec-list').innerHTML = '';
+  }
+}
+
+function doSearch() {
+  const q = document.getElementById('rec-input').value.trim().toLowerCase();
+  if (!q) return;
+  let matchedCat = null;
+  for (const [brand, cat] of Object.entries(BRAND_CAT)) {
+    if (q.includes(brand) || brand.includes(q)) { matchedCat = cat; break; }
+  }
+  const titleEl = document.getElementById('rec-result-title');
+  titleEl.style.display = 'block';
+  if (matchedCat) { activeCat = matchedCat; renderRec(); return; }
+
+  titleEl.textContent = `"${q}" 검색 결과`;
+  const results = cards.map(c => {
+    const best = (c.benefits||[]).filter(b =>
+      b.desc.toLowerCase().includes(q) || b.category.toLowerCase().includes(q)
+    ).sort((a,b) => b.rate-a.rate)[0];
+    return { card:c, benefit:best, rate: best ? best.rate : 0 };
+  }).sort((a,b) => b.rate - a.rate);
+
+  document.getElementById('rec-list').innerHTML = results.some(r => r.rate > 0)
+    ? results.map((r,i) => recCardHTML(r,i)).join('')
+    : `<div class="empty-state"><div class="empty-state-text">등록된 혜택 중<br>"${q}" 관련 내용이 없어요</div></div>`;
+}
+
+function renderSavings() {
+  const rows = cards
+    .filter(c => c.currentPerf > 0 && (c.benefits||[]).some(b => b.rate > 0))
+    .map(c => ({
+      name: c.name,
+      saved: Math.round((c.benefits||[]).reduce((a,b) => {
+        if (!b.rate) return a;
+        const raw = c.currentPerf * (b.rate/100);
+        return a + (b.limit>0 ? Math.min(raw,b.limit) : raw);
+      }, 0))
+    }))
+    .filter(r => r.saved > 0);
+
+  if (!rows.length) { document.getElementById('savings-summary').innerHTML = ''; return; }
+  const total = rows.reduce((a,r) => a + r.saved, 0);
+  document.getElementById('savings-summary').innerHTML = `
+    <div class="savings-box">
+      <div class="savings-title">💰 이번 달 예상 절약액</div>
+      ${rows.map(r => `
+        <div class="savings-row">
+          <span class="savings-lbl">${r.name}</span>
+          <span class="savings-amt">~ ${fmt(r.saved)}</span>
+        </div>`).join('')}
+      <div class="savings-row total">
+        <span class="savings-total-lbl">합계</span>
+        <span class="savings-amt">~ ${fmt(total)}</span>
+      </div>
+    </div>`;
+}
+
+
+// ══════════════════════════════════════════════════
+// AI 스캔
+// ══════════════════════════════════════════════════
+
+// ══════════════════════════════════════════════════
+// AI 스캔 모드
+// ══════════════════════════════════════════════════
+let scanMode = 'perf'; // 'perf' | 'benefit'
+let _bscanSelected = new Set(); // 선택된 혜택 인덱스
+let _bscanResults  = [];        // 파싱된 혜택 목록
+let _bscanCardId   = null;      // 선택된 카드 id
+
+function switchScanMode(mode) {
+  scanMode = mode;
+  document.getElementById('tab-perf').classList.toggle('active',    mode === 'perf');
+  document.getElementById('tab-benefit').classList.toggle('active', mode === 'benefit');
+  const isPerf = mode === 'perf';
+  document.getElementById('ai-scan-ttl').textContent  = isPerf ? '🤖 AI 실적 자동 입력' : '🎁 AI 혜택 자동 추가';
+  document.getElementById('ai-scan-sub').textContent  = isPerf
+    ? '카드사 앱, 토스, 뱅크샐러드 등 캡처를 올려주세요'
+    : '카드사 앱 혜택 안내 화면 캡처를 올려주세요';
+  document.getElementById('ai-upload-sub').innerHTML  = isPerf
+    ? '카드사 앱·토스·뱅크샐러드 등<br>카드 사용금액이 보이는 화면 캡처'
+    : '카드사 앱 혜택 탭,<br>혜택 안내 이미지 캡처';
+  clearScan();
+}
+
+function onFileSelect(e) {
+  const file = e.target.files[0]; if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    scanImgB64 = ev.target.result.split(',')[1];
+    document.getElementById('ai-preview-wrap').innerHTML = `
+      <div class="ai-preview">
+        <img src="${ev.target.result}" alt="preview"/>
+        <button class="ai-preview-clear" onclick="clearScan()">✕</button>
+      </div>`;
+    document.getElementById('scan-btn').disabled = false;
+    document.getElementById('scan-btn-text').textContent = scanMode === 'perf' ? 'AI로 카드 실적 읽기' : 'AI로 혜택 읽기';
+    document.getElementById('ai-result-wrap').innerHTML = '';
+  };
+  reader.readAsDataURL(file);
+}
+
+function clearScan() {
+  scanImgB64 = null;
+  document.getElementById('ai-preview-wrap').innerHTML  = '';
+  document.getElementById('ai-result-wrap').innerHTML   = '';
+  document.getElementById('file-input').value           = '';
+  document.getElementById('scan-btn').disabled          = true;
+  document.getElementById('scan-btn-text').textContent  = '이미지를 먼저 업로드해주세요';
+}
+
+async function doScan() {
+  if (!scanImgB64) return;
+  if (scanMode === 'benefit') { await doScanBenefit(); return; }
+  const btn        = document.getElementById('scan-btn');
+  const previewSrc = document.querySelector('#ai-preview-wrap img')?.src;
+  btn.disabled = true;
+  document.getElementById('scan-btn-text').innerHTML = '<div class="spinner"></div> AI가 읽는 중...';
+
+  const cardNames = cards.map(c => `${c.issuer} ${c.name}`).join(', ');
+  const prompt = `당신은 금융 앱 화면에서 카드 사용금액을 정확하게 추출하는 전문가입니다.
+이 이미지는 카드사 앱(신한SOL, 삼성Pay, 현대카드, KB Pay 등), 토스, 뱅크샐러드, 네이버페이, 카카오페이 등에서 캡처한 화면입니다.
+
+[등록된 카드 목록]
+${cardNames}
+
+[추출 규칙]
+1. 이미지에서 각 카드별 이번 달 총 사용금액을 찾아주세요.
+2. "이번달 이용금액", "이번달 사용금액", "월 이용금액", "총 이용금액", "실적" 등의 항목을 우선 찾으세요.
+3. 카드 이름이 일부만 보여도 (예: "신한 Deep", "taptap") 최대한 매칭하세요.
+4. 카드사 이름(신한, 삼성, 현대, KB, 롯데, 우리, 하나 등)도 함께 추출하세요.
+5. 금액은 원 단위 숫자로만 반환하세요 (쉼표, 원 표시 제거).
+6. 여러 카드가 보이면 모두 추출하세요.
+7. 날짜/기간 정보가 보이면 memo에 포함하세요.
+
+반드시 다음 JSON 형식으로만 응답하세요 (다른 텍스트, 마크다운 없이):
+{"results":[{"cardKeyword":"카드이름키워드","issuer":"카드사명","amount":숫자,"confidence":"high|medium|low"}],"memo":"기간 등 참고사항","appType":"앱종류(토스/뱅크샐러드/카드사앱 등)"}
+금액을 찾을 수 없으면 results를 빈 배열로 반환하세요.`;
+
+  try {
+    const resp = await fetch('https://kadeuk-api.jugusu0803.workers.dev', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514', max_tokens: 1000,
+        messages: [{ role:'user', content:[
+          { type:'image', source:{ type:'base64', media_type:'image/jpeg', data:scanImgB64 } },
+          { type:'text', text:prompt }
+        ]}]
+      })
+    });
+    const data   = await resp.json();
+    const raw    = data.content?.find(b => b.type==='text')?.text || '';
+    const parsed = JSON.parse(raw.replace(/```json|```/g,'').trim());
+    renderScanResult(parsed, previewSrc);
+  } catch(err) {
+    document.getElementById('ai-result-wrap').innerHTML = `
+      <div class="ai-error-box">
+        <div class="ai-error-ttl">인식에 실패했어요</div>
+        <div class="ai-error-msg">${err.message}</div>
+        <button class="btn-sm-sub" onclick="clearScan()">다시 시도</button>
+      </div>`;
+  }
+  btn.disabled = false;
+  document.getElementById('scan-btn-text').textContent = '다시 스캔하기';
+}
+
+function renderScanResult(parsed, previewSrc) {
+  const results = parsed.results || [];
+  if (!results.length) {
+    document.getElementById('ai-result-wrap').innerHTML = `
+      <div class="ai-empty-box">
+        <div class="ai-empty-ico">🤔</div>
+        <div class="ai-empty-ttl">카드 사용금액을 찾지 못했어요</div>
+        <div class="ai-empty-desc">카드사 앱·토스·뱅크샐러드 등<br>카드 사용금액이 보이는 화면을<br>캡처해서 다시 시도해보세요</div>
+        <button class="btn-sm-sub" onclick="clearScan()">다시 시도</button>
+      </div>`;
+    return;
+  }
+
+  // 강화된 카드 매칭 — 부분 문자열, 초성, 유사도 모두 체크
+  function matchCard(r) {
+    const kw  = (r.cardKeyword || '').toLowerCase().replace(/\s/g,'');
+    const iss = (r.issuer      || '').toLowerCase().replace(/\s/g,'');
+    // 1순위: 이름 완전 포함
+    let card = cards.find(c =>
+      c.name.toLowerCase().replace(/\s/g,'').includes(kw) ||
+      kw.includes(c.name.toLowerCase().replace(/\s/g,''))
+    );
+    // 2순위: 카드사 + 이름 부분 매칭
+    if (!card) card = cards.find(c => {
+      const cn = c.name.toLowerCase().replace(/\s/g,'');
+      const ci = c.issuer.toLowerCase().replace(/\s/g,'');
+      return (iss && ci.includes(iss)) || (kw && cn.includes(kw.slice(0,2)));
+    });
+    // 3순위: 카드사만 매칭 (단일 카드사 카드일 때)
+    if (!card) card = cards.find(c => {
+      const ci = c.issuer.toLowerCase().replace(/\s/g,'');
+      return iss && (ci.includes(iss) || iss.includes(ci));
+    });
+    return card || null;
+  }
+
+  const matched     = results.map(r => ({ ...r, card: matchCard(r) }));
+  const matchedOk   = matched.filter(r =>  r.card);
+  const matchedFail = matched.filter(r => !r.card);
+
+  document.getElementById('ai-result-wrap').innerHTML = `
+    <div class="ai-result-inner">
+      <div class="ai-result-hdr">
+        <img class="ai-result-thumb" src="${previewSrc}"/>
+        <div>
+          <div class="ai-result-ok">✓ 인식 완료</div>
+          <div class="ai-result-sub">${matchedOk.length}장 카드 사용금액을 읽었어요${parsed.memo?` · ${parsed.memo}`:''}</div>
+        </div>
+        <button class="ai-result-back" onclick="clearScan()">↩</button>
+      </div>
+      ${matchedOk.map(r => {
+        const pct = r.card.hasPerf ? (r.card.targetPerf > 0 ? Math.min(100, Math.round(r.amount/r.card.targetPerf*100)) : 0) : -1;
+        const bc  = pct>=100?'done':pct>=60?'good':'warn';
+        return `
+        <div class="ai-card-item">
+          <div class="ai-card-row">
+            <div><span class="ai-card-name">${r.card.name}</span><span class="ai-card-sub">${r.card.issuer}</span></div>
+            <span class="ai-card-amt">${fmt(r.amount)}</span>
+          </div>
+          ${pct >= 0 ? `
+          <div class="bar" style="margin-top:8px">
+            <div class="bar-f ${bc}" style="width:${pct}%"></div>
+          </div>
+          <div class="ai-card-pct">목표 ${fmt(r.card.targetPerf)} 중 ${pct}% 달성</div>` : ''}
+        </div>`;
+      }).join('')}
+      ${matchedFail.length ? `
+        <div class="ai-fail-section">
+          <div class="ai-fail-ttl">⚠ 아래 항목은 카드를 찾지 못했어요. 직접 연결해주세요.</div>
+          ${matchedFail.map((r,i) => `
+            <div class="ai-fail-item">
+              <div class="ai-fail-item-info">
+                <span class="ai-fail-kw">${r.cardKeyword}</span>
+                <span class="ai-fail-amt">${fmt(r.amount)}</span>
+              </div>
+              <select class="ai-fail-sel fs" id="fail-sel-${i}" onchange="linkFailCard(${i}, this.value)">
+                <option value="">카드 선택</option>
+                ${cards.map(c => `<option value="${c.id}">${c.name} (${c.issuer})</option>`).join('')}
+              </select>
+            </div>`).join('')}
+        </div>` : ''}
+      ${matchedOk.length ? `
+        <div class="ai-cta-note">위 금액을 이번 달 실적으로 반영합니다.<br>반영 후 홈에서 카드별 달성 현황을 확인하세요.</div>
+        <button class="ai-apply-btn" id="apply-all-btn" onclick="applyAllPerf()">이번 달 실적에 반영하기 (${matchedOk.length}장)</button>
+      ` : ''}
+    </div>`;
+
+  window._scanMatched = matchedOk;
+  window._scanFailed  = matchedFail;
+}
+
+function linkFailCard(idx, cardId) {
+  if (!cardId || !window._scanFailed) return;
+  const r    = window._scanFailed[idx];
+  const card = cards.find(c => c.id === cardId);
+  if (!card) return;
+  // 수동 연결된 항목을 matchedOk에 추가
+  if (!window._scanMatched) window._scanMatched = [];
+  // 중복 제거 후 추가
+  window._scanMatched = window._scanMatched.filter(m => m.card.id !== cardId);
+  window._scanMatched.push({ ...r, card });
+  // 버튼 텍스트 업데이트
+  const btn = document.getElementById('apply-all-btn');
+  if (btn) btn.textContent = `이번 달 실적에 반영하기 (${window._scanMatched.length}장)`;
+  toast(`${card.name}에 ${fmt(r.amount)} 연결됐어요`);
+}
+
+function applyAllPerf() {
+  if (!window._scanMatched?.length) return;
+  const ym = new Date().toISOString().slice(0,7);
+  window._scanMatched.forEach(r => {
+    const card = cards.find(c => c.id===r.card.id); if (!card) return;
+    card.currentPerf = r.amount;
+    if (!card.perfHistory) card.perfHistory = [];
+    const ix = card.perfHistory.findIndex(h => h.month===ym);
+    if (ix >= 0) card.perfHistory[ix].amount = r.amount;
+    else         card.perfHistory.unshift({ month:ym, amount:r.amount });
+  });
+  save();
+  const btn = document.getElementById('apply-all-btn');
+  if (btn) { btn.textContent='✓ 반영 완료'; btn.disabled=true; btn.style.background='var(--c-green)'; btn.style.boxShadow='none'; }
+  toast(`${window._scanMatched.length}장 카드 실적이 반영됐어요 ✓`);
+  setTimeout(() => { clearScan(); switchTab('home'); }, 900);
+}
+
+
+
+// ══════════════════════════════════════════════════
+// AI 혜택 스캔
+// ══════════════════════════════════════════════════
+async function doScanBenefit() {
+  const btn        = document.getElementById('scan-btn');
+  const previewSrc = document.querySelector('#ai-preview-wrap img')?.src;
+  btn.disabled = true;
+  document.getElementById('scan-btn-text').innerHTML = '<div class="spinner"></div> AI가 읽는 중...';
+
+  const catList = Object.keys(ICON).join(', ');
+  const prompt = `이 이미지는 카드사 앱이나 카드 혜택 안내 화면의 캡처입니다.
+이미지에서 카드 혜택 목록을 읽어주세요.
+카테고리는 반드시 다음 중 하나를 선택하세요: ${catList}
+반드시 다음 JSON 형식으로만 응답하세요 (다른 텍스트 없이):
+{"cardKeyword":"카드 이름 키워드","issuer":"카드사명","benefits":[{"category":"카테고리","desc":"혜택 설명","rate":숫자,"limit":월한도원(0=무제한),"condition":"조건(없으면 빈문자열)"}],"memo":"참고사항"}
+혜택을 찾을 수 없으면 benefits를 빈 배열로 반환하세요.`;
+
+  try {
+    const resp = await fetch('https://kadeuk-api.jugusu0803.workers.dev', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514', max_tokens: 2000,
+        messages: [{ role:'user', content:[
+          { type:'image', source:{ type:'base64', media_type:'image/jpeg', data:scanImgB64 } },
+          { type:'text', text:prompt }
+        ]}]
+      })
+    });
+    const data   = await resp.json();
+    const raw    = data.content?.find(b => b.type==='text')?.text || '';
+    const parsed = JSON.parse(raw.replace(/```json|```/g,'').trim());
+    renderBenefitScanResult(parsed, previewSrc);
+  } catch(err) {
+    document.getElementById('ai-result-wrap').innerHTML = `
+      <div class="ai-error-box">
+        <div class="ai-error-ttl">인식에 실패했어요</div>
+        <div class="ai-error-msg">${err.message}</div>
+        <button class="btn-sm-sub" onclick="clearScan()">다시 시도</button>
+      </div>`;
+  }
+  btn.disabled = false;
+  document.getElementById('scan-btn-text').textContent = '다시 스캔하기';
+}
+
+function renderBenefitScanResult(parsed, previewSrc) {
+  const benefits = parsed.benefits || [];
+
+  if (!benefits.length) {
+    document.getElementById('ai-result-wrap').innerHTML = `
+      <div class="ai-empty-box">
+        <div class="ai-empty-ico">🤔</div>
+        <div class="ai-empty-ttl">혜택 정보를 찾지 못했어요</div>
+        <div class="ai-empty-desc">카드사 앱의 혜택 탭이나<br>혜택 안내 화면을 캡처해서<br>다시 시도해보세요</div>
+        <button class="btn-sm-sub" onclick="clearScan()">다시 시도</button>
+      </div>`;
+    return;
+  }
+
+  _bscanResults  = benefits;
+  _bscanSelected = new Set(benefits.map((_,i) => i)); // 전체 선택 기본값
+  _bscanCardId   = null;
+
+  // 카드 매칭 시도
+  const matched = cards.find(c =>
+    c.name.toLowerCase().includes((parsed.cardKeyword||'').toLowerCase()) ||
+    (parsed.cardKeyword||'').toLowerCase().includes(c.name.toLowerCase()) ||
+    c.issuer.includes(parsed.issuer||'') || (parsed.issuer||'').includes(c.issuer)
+  );
+  if (matched) _bscanCardId = matched.id;
+
+  renderBenefitScanUI(previewSrc, parsed);
+}
+
+function renderBenefitScanUI(previewSrc, parsed) {
+  const benefits = _bscanResults;
+  document.getElementById('ai-result-wrap').innerHTML = `
+    <div class="ai-result-inner">
+      <div class="ai-result-hdr">
+        <img class="ai-result-thumb" src="${previewSrc}"/>
+        <div>
+          <div class="ai-result-ok">✓ 혜택 인식 완료</div>
+          <div class="ai-result-sub">${benefits.length}개 혜택을 읽었어요${parsed.memo ? ' · ' + parsed.memo : ''}</div>
+        </div>
+        <button class="ai-result-back" onclick="clearScan()">↩</button>
+      </div>
+
+      <!-- 카드 선택 -->
+      <div class="bscan-card-sel">
+        <span class="bscan-card-sel-lbl">어느 카드의 혜택인가요?</span>
+        <div class="bscan-card-btns">
+          ${cards.map(c => `
+            <button class="bscan-card-btn ${_bscanCardId === c.id ? 'active' : ''}"
+              onclick="selectBscanCard('${c.id}')">${c.name}</button>
+          `).join('')}
+        </div>
+      </div>
+
+      <!-- 혜택 목록 (체크) -->
+      <div id="bscan-list">
+        ${benefits.map((b,i) => bscanItemHTML(b,i)).join('')}
+      </div>
+
+      <div class="ai-cta-note">추가할 혜택을 선택하고 카드를 지정한 뒤 반영하세요.</div>
+      <button class="ai-apply-btn" id="benefit-apply-btn" onclick="applyBenefits()">
+        선택한 혜택 추가하기 (<span id="bscan-count">${benefits.length}</span>개)
+      </button>
+    </div>`;
+}
+
+function bscanItemHTML(b, i) {
+  const sel = _bscanSelected.has(i);
+  return `
+    <div class="bscan-item ${sel ? 'selected' : ''}" id="bscan-item-${i}" onclick="toggleBscan(${i})">
+      <div class="bscan-check">${sel ? '✓' : ''}</div>
+      <div class="bscan-body">
+        <div class="bscan-cat">${ICON[b.category]||'💡'} ${b.category}</div>
+        <div class="bscan-desc">${b.desc}</div>
+        <div class="bscan-meta">${b.rate > 0 ? b.rate + '% ' : ''}${b.limit > 0 ? '· 한도 ' + fmt(b.limit) : ''}${b.condition ? ' · ' + b.condition : ''}</div>
+      </div>
+      ${b.rate > 0 ? `<div class="bscan-rate">${b.rate}%</div>` : ''}
+    </div>`;
+}
+
+function toggleBscan(i) {
+  if (_bscanSelected.has(i)) _bscanSelected.delete(i);
+  else _bscanSelected.add(i);
+  const item = document.getElementById('bscan-item-' + i);
+  const b    = _bscanResults[i];
+  item.outerHTML = bscanItemHTML(b, i);
+  document.getElementById('bscan-count').textContent = _bscanSelected.size;
+}
+
+function selectBscanCard(cardId) {
+  _bscanCardId = cardId;
+  document.querySelectorAll('.bscan-card-btn').forEach(btn => {
+    btn.classList.toggle('active', btn.getAttribute('onclick').includes(cardId));
+  });
+}
+
+function applyBenefits() {
+  if (!_bscanCardId) { toast('카드를 먼저 선택해주세요'); return; }
+  if (!_bscanSelected.size) { toast('추가할 혜택을 선택해주세요'); return; }
+  const card = cards.find(c => c.id === _bscanCardId); if (!card) return;
+  _bscanSelected.forEach(i => {
+    const b = _bscanResults[i];
+    card.benefits.push({
+      id: uid(), category: b.category, desc: b.desc,
+      rate: b.rate || 0, limit: b.limit || 0,
+      expiry: '', condition: b.condition || ''
+    });
+  });
+  save();
+  const btn = document.getElementById('benefit-apply-btn');
+  if (btn) { btn.textContent = '✓ 추가 완료'; btn.disabled = true; btn.style.background = 'var(--c-green)'; btn.style.boxShadow = 'none'; }
+  toast(`${_bscanSelected.size}개 혜택이 ${card.name}에 추가됐어요 ✓`);
+  setTimeout(() => { clearScan(); switchTab('home'); }, 900);
+}
+
+
+// ══════════════════════════════════════════════════
+// 상세 렌더
+// ══════════════════════════════════════════════════
+function renderDetail(id) {
+  const c     = cards.find(c => c.id===id); if (!c) return;
+  const pct   = c.hasPerf ? (c.targetPerf > 0 ? Math.min(100, Math.round(c.currentPerf/c.targetPerf*100)) : 0) : -1;
+  const bc    = pct>=100?'done':pct>=60?'good':'warn';
+  const today = new Date();
+
+  document.getElementById('dh-hero').innerHTML = `
+    <div class="detail-hero">
+      <div class="dh-row">
+        <div class="type-chip dh-chip ${c.type}">${c.type==='credit'?'CREDIT':'CHECK'}</div>
+        <div>
+          <div class="dh-name">${c.name}</div>
+          <div class="dh-sub">${c.issuer}카드 · ${c.type==='credit'?'신용':'체크'}</div>
+        </div>
+      </div>
+      ${c.memo ? `<div class="dh-memo">${c.memo}</div>` : ''}
+    </div>`;
+
+  let html = '';
+
+  /* 실적 섹션 */
+  if (pct >= 0) {
+    const rem = c.targetPerf - c.currentPerf;
+    html += `
+      <div class="sec-box">
+        <div class="sec-box-title">이번 달 실적</div>
+        <div class="perf-main">
+          <div>
+            <div class="perf-cur">${fmt(c.currentPerf)}</div>
+            <div class="perf-status ${pct>=100?'done':'warn'}">${pct>=100?'✓ 목표 달성!':'목표까지 '+fmt(rem)+' 남음'}</div>
+          </div>
+          <div class="perf-tgt">/ ${fmt(c.targetPerf)}</div>
+        </div>
+        <div class="bar" style="height:5px"><div class="bar-f ${bc}" style="width:${pct}%"></div></div>
+        <button class="perf-upd-btn" onclick="openSheet('updatePerf','${c.id}')">실적 업데이트</button>
+      </div>`;
+    if ((c.perfHistory||[]).length) html += `
+      <div class="sec-box">
+        <div class="sec-box-title">실적 히스토리</div>
+        ${c.perfHistory.slice(0,5).map(h =>`
+          <div class="hist-row">
+            <span class="hist-mo">${h.month}</span>
+            <span class="hist-amt">${fmt(h.amount)}</span>
+          </div>`).join('')}
+      </div>`;
+  } else {
+    html += `
+      <button class="btn-perf-setup" onclick="openSheet('updatePerf','${c.id}')">
+        <div class="btn-perf-setup-left">
+          <span class="btn-perf-setup-icon">🎯</span>
+          <div class="btn-perf-setup-text">
+            <span class="btn-perf-setup-ttl">실적 목표 설정하기</span>
+            <span class="btn-perf-setup-sub">월 목표 금액을 입력하면 달성률을 추적해요</span>
+          </div>
+        </div>
+        <span class="btn-perf-setup-arrow">›</span>
+      </button>`;
+  }
+
+  /* 혜택 목록 */
+  const bHTML = (c.benefits||[]).map(b => {
+    const isExp  = b.expiry && new Date(b.expiry) < today;
+    const isNear = b.expiry && !isExp && (new Date(b.expiry)-today)/86400000 < 30;
+    const expCls = isExp ? 'expd' : isNear ? 'near' : '';
+    const expPfx = isExp ? '⚠ 만료됨' : isNear ? '⏰ 곧 만료' : '📅';
+    return `
+      <div class="bitem">
+        <div class="bicon" style="background:${IBGC[b.category]||'rgba(139,143,168,.14)'}">${ICON[b.category]||'💡'}</div>
+        <div class="bbody">
+          <div class="bcat">${b.category}</div>
+          <div class="bdesc">${b.desc}${b.limit>0?' · 한도 '+fmt(b.limit):''}</div>
+          ${b.condition ? `<div class="bmeta">📌 ${b.condition}</div>` : ''}
+          ${b.expiry    ? `<div class="bexpiry ${expCls}">${expPfx} ${b.expiry}</div>` : ''}
+        </div>
+        ${b.rate>0 ? `<div class="brate">${b.rate}%</div>` : ''}
+        <button class="bdel" onclick="deleteBenefit('${b.id}')">×</button>
+      </div>`;
+  }).join('');
+
+  html += `
+    <div class="sec-box">
+      <div class="sec-box-hdr">
+        <span class="sec-box-title" style="margin:0">혜택 목록 (${c.benefits.length})</span>
+        <button class="btn-sm-accent" onclick="openSheet('addBenefit','${c.id}')">+ 추가</button>
+      </div>
+      ${bHTML || '<div class="benefit-empty">혜택을 추가해보세요</div>'}
+    </div>
+    <button class="btn-dash"   onclick="openSheet('addBenefit','${c.id}')">+ 혜택 추가하기</button>
+    <button class="btn-danger" onclick="deleteCard()">카드 삭제</button>`;
+
+  document.getElementById('detail-body').innerHTML = html;
+}
+
+
+// ══════════════════════════════════════════════════
+// AI 챗봇
+// ══════════════════════════════════════════════════
+let chatHistory = [];
+
+function buildSystemPrompt() {
+  const cardSummary = cards.map(c => {
+    const pct = c.hasPerf && c.targetPerf > 0
+      ? Math.round(c.currentPerf / c.targetPerf * 100) : null;
+    const benefits = (c.benefits||[]).map(b =>
+      `${b.category}(${b.rate>0?b.rate+'%할인':'혜택'}${b.limit>0?', 한도'+fmt(b.limit):''}${b.condition?', 조건:'+b.condition:''})`
+    ).join(' / ');
+    return `- ${c.issuer} ${c.name}(${c.type==='credit'?'신용':'체크'}): 이번달 실적 ${fmt(c.currentPerf)}${c.hasPerf?` / 목표 ${fmt(c.targetPerf)} (${pct}%)`:'(목표없음)'}, 혜택: ${benefits||'없음'}`;
+  }).join('\n');
+
+  const saved = calcSaved();
+  return `당신은 카득카득 앱의 친근한 AI 카드 상담사입니다.
+사용자의 등록된 카드 정보를 기반으로 정확하고 유용한 답변을 해주세요.
+
+[현재 등록 카드 현황]
+${cardSummary}
+
+[이번달 예상 절약액]
+${fmt(saved)}
+
+[답변 규칙]
+- 친근하고 간결하게 답변하세요 (너무 길지 않게)
+- 카드 혜택 비교 시 구체적인 % 수치를 언급하세요
+- 실적 달성 여부에 따라 현실적인 조언을 해주세요
+- 이모지를 적절히 활용해 읽기 쉽게 해주세요
+- 모르는 정보는 솔직하게 모른다고 하세요`;
+}
+
+function addMsg(role, text) {
+  const wrap = document.getElementById('chat-messages');
+  const isAI = role === 'ai';
+  const div  = document.createElement('div');
+  div.className = `chat-msg ${role}`;
+  div.innerHTML = `
+    ${isAI ? '<div class="chat-avatar">🤖</div>' : ''}
+    <div class="chat-bubble">${text.replace(/\n/g,'<br>')}</div>`;
+  wrap.appendChild(div);
+  wrap.scrollTop = wrap.scrollHeight;
+  return div;
+}
+
+function addTyping() {
+  const wrap = document.getElementById('chat-messages');
+  const div  = document.createElement('div');
+  div.className = 'chat-msg ai';
+  div.id = 'chat-typing';
+  div.innerHTML = `<div class="chat-avatar">🤖</div>
+    <div class="chat-bubble"><div class="chat-typing"><span></span><span></span><span></span></div></div>`;
+  wrap.appendChild(div);
+  wrap.scrollTop = wrap.scrollHeight;
+}
+
+function removeTyping() {
+  const el = document.getElementById('chat-typing');
+  if (el) el.remove();
+}
+
+function sendQuick(text) {
+  document.getElementById('chat-input').value = text;
+  // 빠른질문 숨기기
+  document.getElementById('chat-quick').style.display = 'none';
+  sendChat();
+}
+
+async function sendChat() {
+  const input = document.getElementById('chat-input');
+  const text  = input.value.trim();
+  if (!text) return;
+
+  input.value = '';
+  document.getElementById('chat-quick').style.display = 'none';
+  document.getElementById('chat-send-btn').disabled = true;
+
+  // 웰컴 메시지 제거
+  const welcome = document.querySelector('.chat-welcome');
+  if (welcome) welcome.remove();
+
+  addMsg('user', text);
+  chatHistory.push({ role:'user', content: text });
+
+  addTyping();
+
+  try {
+    const resp = await fetch('https://kadeuk-api.jugusu0803.workers.dev', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        system: buildSystemPrompt(),
+        messages: chatHistory
+      })
+    });
+    const data   = await resp.json();
+    const answer = data.content?.find(b => b.type==='text')?.text || '죄송해요, 다시 시도해주세요.';
+    removeTyping();
+    addMsg('ai', answer);
+    chatHistory.push({ role:'assistant', content: answer });
+    // 히스토리 최대 20턴 유지
+    if (chatHistory.length > 40) chatHistory = chatHistory.slice(-40);
+  } catch(err) {
+    removeTyping();
+    addMsg('ai', '네트워크 오류가 발생했어요. 다시 시도해주세요. 😅');
+  }
+  document.getElementById('chat-send-btn').disabled = false;
+  input.focus();
+}
+
+// 시계 id 추가
+function tick() {
+  const d = new Date();
+  const s = `${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}`;
+  ['sb-time','sb-time-rec','sb-time-ai','sb-time-det','sb-time-chat'].forEach(id => {
+    const el = document.getElementById(id); if (el) el.textContent = s;
+  });
+}
+
+
+</script>
+</body>
+</html>
